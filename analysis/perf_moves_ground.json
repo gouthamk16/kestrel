@@ -1,0 +1,56 @@
+{
+ "reach forward | 0 kg": {
+  "duty": 0.45,
+  "time_s": 0.171,
+  "path_m": 0.213,
+  "peak_mps": 2.35
+ },
+ "reach forward | 1 kg": {
+  "duty": 0.55,
+  "time_s": 0.205,
+  "path_m": 0.213,
+  "peak_mps": 1.97
+ },
+ "reach forward | 3 kg": {
+  "duty": 0.9,
+  "time_s": 0.406,
+  "path_m": 0.213,
+  "peak_mps": 0.99
+ },
+ "table to shelf | 0 kg": {
+  "duty": 0.96,
+  "time_s": 0.369,
+  "path_m": 0.713,
+  "peak_mps": 3.65
+ },
+ "table to shelf | 1 kg": {
+  "duty": 1.0,
+  "time_s": 0.53,
+  "path_m": 0.713,
+  "peak_mps": 2.54
+ },
+ "table to shelf | 3 kg": {
+  "duty": 1.0,
+  "time_s": 1.061,
+  "path_m": 0.713,
+  "peak_mps": 1.27
+ },
+ "side to side | 0 kg": {
+  "duty": 0.38,
+  "time_s": 0.233,
+  "path_m": 0.7,
+  "peak_mps": 5.67
+ },
+ "side to side | 1 kg": {
+  "duty": 0.38,
+  "time_s": 0.308,
+  "path_m": 0.7,
+  "peak_mps": 4.29
+ },
+ "side to side | 3 kg": {
+  "duty": 0.47,
+  "time_s": 0.454,
+  "path_m": 0.7,
+  "peak_mps": 2.91
+ }
+}

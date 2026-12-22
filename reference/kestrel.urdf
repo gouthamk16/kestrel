@@ -1,0 +1,886 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="kestrel">
+  <link name="base">
+    <inertial>
+      <origin xyz="-0.0342484 0.00410392 0.195706" rpy="0 0 0" />
+      <mass value="34.5141" />
+      <inertia ixx="0.860445" ixy="-0.00605717" ixz="-0.0561992" iyy="1.00441" iyz="-0.00709983" izz="1.54339" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/base.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/base.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="torso">
+    <inertial>
+      <origin xyz="-0.0409627 -5.18905e-06 0.727672" rpy="0 0 0" />
+      <mass value="11.579" />
+      <inertia ixx="1.71098" ixy="5.83792e-06" ixz="0.0560244" iyy="1.71061" iyz="-2.61168e-05" izz="0.0490408" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/torso.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/torso.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="carriage">
+    <inertial>
+      <origin xyz="0.0282539 0.000224275 0.0245579" rpy="0 0 0" />
+      <mass value="3.56563" />
+      <inertia ixx="0.036207" ixy="3.52529e-05" ixz="-0.00329059" iyy="0.0323645" iyz="1.96386e-05" izz="0.0177141" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/carriage.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/carriage.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="pan">
+    <inertial>
+      <origin xyz="0.04223 -0.00394744 0.293942" rpy="0 0 0" />
+      <mass value="0.243942" />
+      <inertia ixx="9.67531e-05" ixy="-1.22036e-05" ixz="-2.88176e-05" iyy="0.00013144" iyz="-5.5181e-06" izz="0.000136864" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/pan.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/pan.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="tilt">
+    <inertial>
+      <origin xyz="0.043553 0.00101767 7.61379e-11" rpy="0 0 0" />
+      <mass value="0.433503" />
+      <inertia ixx="0.000580694" ixy="1.49399e-05" ixz="1.43751e-12" iyy="8.32228e-05" iyz="-7.45353e-13" izz="0.000601761" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/tilt.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/tilt.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="mount0">
+    <inertial>
+      <origin xyz="-0.000336829 -1.01447e-10 0.241054" rpy="0 0 0" />
+      <mass value="1.23914" />
+      <inertia ixx="0.00154321" ixy="8.15125e-12" ixz="8.48952e-06" iyy="0.00152413" iyz="-3.9799e-12" izz="0.00172844" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/mount0.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/mount0.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="steer0">
+    <inertial>
+      <origin xyz="-0.0153115 -0.0152851 0.140597" rpy="0 0 0" />
+      <mass value="1.74356" />
+      <inertia ixx="0.00743213" ixy="-0.000383559" ixz="-0.0014301" iyy="0.00758181" iyz="-0.00125658" izz="0.00187343" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/steer0.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/steer0.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="wheel0">
+    <inertial>
+      <origin xyz="-3.40263e-11 0.00140363 3.96597e-11" rpy="0 0 0" />
+      <mass value="0.672098" />
+      <inertia ixx="0.00125943" ixy="1.04167e-13" ixz="-2.40948e-13" iyy="0.00236886" iyz="-1.44526e-13" izz="0.00125943" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/wheel0.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/wheel0.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="mount1">
+    <inertial>
+      <origin xyz="-0.000336829 -1.01447e-10 0.241054" rpy="0 0 0" />
+      <mass value="1.23914" />
+      <inertia ixx="0.00154321" ixy="8.15125e-12" ixz="8.48952e-06" iyy="0.00152413" iyz="-3.9799e-12" izz="0.00172844" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/mount1.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/mount1.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="steer1">
+    <inertial>
+      <origin xyz="-0.0153115 -0.0152851 0.140597" rpy="0 0 0" />
+      <mass value="1.74356" />
+      <inertia ixx="0.00743213" ixy="-0.000383559" ixz="-0.0014301" iyy="0.00758181" iyz="-0.00125658" izz="0.00187343" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/steer1.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/steer1.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="wheel1">
+    <inertial>
+      <origin xyz="-3.40263e-11 0.00140363 3.96597e-11" rpy="0 0 0" />
+      <mass value="0.672098" />
+      <inertia ixx="0.00125943" ixy="1.04167e-13" ixz="-2.40948e-13" iyy="0.00236886" iyz="-1.44526e-13" izz="0.00125943" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/wheel1.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/wheel1.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="mount2">
+    <inertial>
+      <origin xyz="-0.000336829 -1.01447e-10 0.241054" rpy="0 0 0" />
+      <mass value="1.23914" />
+      <inertia ixx="0.00154321" ixy="8.15125e-12" ixz="8.48952e-06" iyy="0.00152413" iyz="-3.9799e-12" izz="0.00172844" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/mount2.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/mount2.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="steer2">
+    <inertial>
+      <origin xyz="-0.0153115 -0.0152851 0.140597" rpy="0 0 0" />
+      <mass value="1.74356" />
+      <inertia ixx="0.00743213" ixy="-0.000383559" ixz="-0.0014301" iyy="0.00758181" iyz="-0.00125658" izz="0.00187343" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/steer2.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/steer2.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="wheel2">
+    <inertial>
+      <origin xyz="-3.40263e-11 0.00140363 3.96597e-11" rpy="0 0 0" />
+      <mass value="0.672098" />
+      <inertia ixx="0.00125943" ixy="1.04167e-13" ixz="-2.40948e-13" iyy="0.00236886" iyz="-1.44526e-13" izz="0.00125943" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/wheel2.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/wheel2.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="mount3">
+    <inertial>
+      <origin xyz="-0.000336829 -1.01447e-10 0.241054" rpy="0 0 0" />
+      <mass value="1.23914" />
+      <inertia ixx="0.00154321" ixy="8.15125e-12" ixz="8.48952e-06" iyy="0.00152413" iyz="-3.9799e-12" izz="0.00172844" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/mount3.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/mount3.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="steer3">
+    <inertial>
+      <origin xyz="-0.0153115 -0.0152851 0.140597" rpy="0 0 0" />
+      <mass value="1.74356" />
+      <inertia ixx="0.00743213" ixy="-0.000383559" ixz="-0.0014301" iyy="0.00758181" iyz="-0.00125658" izz="0.00187343" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/steer3.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/steer3.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="wheel3">
+    <inertial>
+      <origin xyz="-3.40263e-11 0.00140363 3.96597e-11" rpy="0 0 0" />
+      <mass value="0.672098" />
+      <inertia ixx="0.00125943" ixy="1.04167e-13" ixz="-2.40948e-13" iyy="0.00236886" iyz="-1.44526e-13" izz="0.00125943" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/wheel3.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/wheel3.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="shoulder_L">
+    <inertial>
+      <origin xyz="2.16291e-05 -0.116495 -2.97757e-11" rpy="0 0 0" />
+      <mass value="1.42" />
+      <inertia ixx="0.00148039" ixy="6.34493e-07" ixz="-5.65957e-13" iyy="0.00238198" iyz="9.29732e-13" izz="0.00148304" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/shoulder_L.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/shoulder_L.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="arm1_L">
+    <inertial>
+      <origin xyz="-0.0512378 -0.0174346 0.000733568" rpy="0 0 0" />
+      <mass value="2.11359" />
+      <inertia ixx="0.00610794" ixy="0.000388141" ixz="4.06466e-06" iyy="0.00357935" iyz="5.59735e-05" izz="0.00509381" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/arm1_L.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/arm1_L.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="arm2_L">
+    <inertial>
+      <origin xyz="-0.00327783 4.36966e-11 -0.0811943" rpy="0 0 0" />
+      <mass value="1.31291" />
+      <inertia ixx="0.00272237" ixy="1.07582e-13" ixz="0.000284632" iyy="0.0026056" iyz="1.67289e-12" izz="0.00166328" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/arm2_L.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/arm2_L.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="arm3_L">
+    <inertial>
+      <origin xyz="-0.00171225 0.00372492 -0.199456" rpy="0 0 0" />
+      <mass value="1.45797" />
+      <inertia ixx="0.00487462" ixy="9.42417e-06" ixz="-6.16223e-05" iyy="0.00426193" iyz="0.000151595" izz="0.00210209" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/arm3_L.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/arm3_L.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="arm4_L">
+    <inertial>
+      <origin xyz="-3.98048e-12 0.00517073 -0.0382636" rpy="0 0 0" />
+      <mass value="1.19356" />
+      <inertia ixx="0.00266388" ixy="1.06949e-15" ixz="9.15599e-14" iyy="0.00246005" iyz="-0.000267196" izz="0.000924854" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/arm4_L.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/arm4_L.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="arm5_L">
+    <inertial>
+      <origin xyz="-0.000942401 0.00217163 -0.172209" rpy="0 0 0" />
+      <mass value="1.12981" />
+      <inertia ixx="0.00459591" ixy="7.01965e-06" ixz="3.46041e-06" iyy="0.00265945" iyz="0.000142142" izz="0.00290597" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/arm5_L.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/arm5_L.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="arm6_L">
+    <inertial>
+      <origin xyz="-0.00409202 0.00751687 2.2117e-05" rpy="0 0 0" />
+      <mass value="0.586694" />
+      <inertia ixx="0.000691452" ixy="-1.90847e-05" ixz="2.61937e-07" iyy="0.000309688" iyz="9.75381e-08" izz="0.000621612" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/arm6_L.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/arm6_L.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="arm7_L">
+    <inertial>
+      <origin xyz="0.00831559 4.61147e-06 -0.0863359" rpy="0 0 0" />
+      <mass value="0.806518" />
+      <inertia ixx="0.00156297" ixy="8.04807e-08" ixz="-0.000220215" iyy="0.00131069" iyz="-7.09864e-08" izz="0.00137441" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/arm7_L.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/arm7_L.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="jawL_L">
+    <inertial>
+      <origin xyz="0.00219286 0.0108442 -0.129919" rpy="0 0 0" />
+      <mass value="0.147318" />
+      <inertia ixx="7.25267e-05" ixy="6.54468e-06" ixz="-3.99782e-06" iyy="8.43834e-05" iyz="1.62185e-06" izz="8.53019e-05" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/jawL_L.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/jawL_L.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="jawR_L">
+    <inertial>
+      <origin xyz="-0.00219286 -0.0108442 -0.129919" rpy="0 0 0" />
+      <mass value="0.147318" />
+      <inertia ixx="7.25267e-05" ixy="6.54468e-06" ixz="3.99782e-06" iyy="8.43834e-05" iyz="-1.62185e-06" izz="8.53019e-05" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/jawR_L.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/jawR_L.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="shoulder_R">
+    <inertial>
+      <origin xyz="2.16291e-05 0.116495 -2.97757e-11" rpy="0 0 0" />
+      <mass value="1.42" />
+      <inertia ixx="0.00148039" ixy="-6.34493e-07" ixz="-5.65957e-13" iyy="0.00238198" iyz="-9.29732e-13" izz="0.00148304" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/shoulder_R.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/shoulder_R.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="arm1_R">
+    <inertial>
+      <origin xyz="-0.0512378 0.0174346 0.000733568" rpy="0 0 0" />
+      <mass value="2.11359" />
+      <inertia ixx="0.00610794" ixy="-0.000388141" ixz="4.06466e-06" iyy="0.00357935" iyz="-5.59735e-05" izz="0.00509381" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/arm1_R.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/arm1_R.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="arm2_R">
+    <inertial>
+      <origin xyz="-0.00327783 -4.36966e-11 -0.0811943" rpy="0 0 0" />
+      <mass value="1.31291" />
+      <inertia ixx="0.00272237" ixy="-1.07582e-13" ixz="0.000284632" iyy="0.0026056" iyz="-1.67289e-12" izz="0.00166328" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/arm2_R.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/arm2_R.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="arm3_R">
+    <inertial>
+      <origin xyz="-0.00171225 -0.00372492 -0.199456" rpy="0 0 0" />
+      <mass value="1.45797" />
+      <inertia ixx="0.00487462" ixy="-9.42417e-06" ixz="-6.16223e-05" iyy="0.00426193" iyz="-0.000151595" izz="0.00210209" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/arm3_R.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/arm3_R.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="arm4_R">
+    <inertial>
+      <origin xyz="-3.98048e-12 -0.00517073 -0.0382636" rpy="0 0 0" />
+      <mass value="1.19356" />
+      <inertia ixx="0.00266388" ixy="-1.06949e-15" ixz="9.15599e-14" iyy="0.00246005" iyz="0.000267196" izz="0.000924854" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/arm4_R.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/arm4_R.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="arm5_R">
+    <inertial>
+      <origin xyz="-0.000942401 -0.00217163 -0.172209" rpy="0 0 0" />
+      <mass value="1.12981" />
+      <inertia ixx="0.00459591" ixy="-7.01965e-06" ixz="3.46041e-06" iyy="0.00265945" iyz="-0.000142142" izz="0.00290597" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/arm5_R.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/arm5_R.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="arm6_R">
+    <inertial>
+      <origin xyz="-0.00409202 -0.00751687 2.2117e-05" rpy="0 0 0" />
+      <mass value="0.586694" />
+      <inertia ixx="0.000691452" ixy="1.90847e-05" ixz="2.61937e-07" iyy="0.000309688" iyz="-9.75381e-08" izz="0.000621612" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/arm6_R.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/arm6_R.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="arm7_R">
+    <inertial>
+      <origin xyz="0.00831559 -4.61147e-06 -0.0863359" rpy="0 0 0" />
+      <mass value="0.806518" />
+      <inertia ixx="0.00156297" ixy="-8.04807e-08" ixz="-0.000220215" iyy="0.00131069" iyz="7.09864e-08" izz="0.00137441" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/arm7_R.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/arm7_R.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="jawL_R">
+    <inertial>
+      <origin xyz="0.00219286 -0.0108442 -0.129919" rpy="0 0 0" />
+      <mass value="0.147318" />
+      <inertia ixx="7.25267e-05" ixy="-6.54468e-06" ixz="-3.99782e-06" iyy="8.43834e-05" iyz="-1.62185e-06" izz="8.53019e-05" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/jawL_R.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/jawL_R.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="jawR_R">
+    <inertial>
+      <origin xyz="-0.00219286 0.0108442 -0.129919" rpy="0 0 0" />
+      <mass value="0.147318" />
+      <inertia ixx="7.25267e-05" ixy="-6.54468e-06" ixz="3.99782e-06" iyy="8.43834e-05" iyz="1.62185e-06" izz="8.53019e-05" />
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="urdf_meshes/jawR_R.stl" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="urdf_meshes/jawR_R.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="waist" type="revolute">
+    <parent link="base" />
+    <child link="torso" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit effort="120" velocity="20.944" lower="-2.96706" upper="2.96706" />
+  </joint>
+  <joint name="lift" type="prismatic">
+    <parent link="torso" />
+    <child link="carriage" />
+    <origin xyz="0 0 0.72" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit effort="420" velocity="0.96" lower="0" upper="0.52" />
+  </joint>
+  <joint name="head_pan" type="revolute">
+    <parent link="carriage" />
+    <child link="pan" />
+    <origin xyz="0.066 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit effort="5.5" velocity="50.2655" lower="-1.91986" upper="1.91986" />
+  </joint>
+  <joint name="head_tilt" type="revolute">
+    <parent link="pan" />
+    <child link="tilt" />
+    <origin xyz="0.048 0 0.297" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit effort="5.5" velocity="50.2655" lower="-1.0472" upper="1.309" />
+  </joint>
+  <joint name="mount0_mount" type="fixed">
+    <parent link="base" />
+    <child link="mount0" />
+    <origin xyz="0.205 0.205 0" rpy="0 0 0" />
+  </joint>
+  <joint name="steer_0" type="continuous">
+    <parent link="base" />
+    <child link="steer0" />
+    <origin xyz="0.205 0.205 0" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit effort="17" velocity="42.9351" />
+  </joint>
+  <joint name="drive_0" type="continuous">
+    <parent link="steer0" />
+    <child link="wheel0" />
+    <origin xyz="-0.03 0 0.075" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit effort="36" velocity="50.2655" />
+  </joint>
+  <joint name="mount1_mount" type="fixed">
+    <parent link="base" />
+    <child link="mount1" />
+    <origin xyz="0.205 -0.205 0" rpy="0 0 0" />
+  </joint>
+  <joint name="steer_1" type="continuous">
+    <parent link="base" />
+    <child link="steer1" />
+    <origin xyz="0.205 -0.205 0" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit effort="17" velocity="42.9351" />
+  </joint>
+  <joint name="drive_1" type="continuous">
+    <parent link="steer1" />
+    <child link="wheel1" />
+    <origin xyz="-0.03 0 0.075" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit effort="36" velocity="50.2655" />
+  </joint>
+  <joint name="mount2_mount" type="fixed">
+    <parent link="base" />
+    <child link="mount2" />
+    <origin xyz="-0.205 0.205 0" rpy="0 0 0" />
+  </joint>
+  <joint name="steer_2" type="continuous">
+    <parent link="base" />
+    <child link="steer2" />
+    <origin xyz="-0.205 0.205 0" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit effort="17" velocity="42.9351" />
+  </joint>
+  <joint name="drive_2" type="continuous">
+    <parent link="steer2" />
+    <child link="wheel2" />
+    <origin xyz="-0.03 0 0.075" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit effort="36" velocity="50.2655" />
+  </joint>
+  <joint name="mount3_mount" type="fixed">
+    <parent link="base" />
+    <child link="mount3" />
+    <origin xyz="-0.205 -0.205 0" rpy="0 0 0" />
+  </joint>
+  <joint name="steer_3" type="continuous">
+    <parent link="base" />
+    <child link="steer3" />
+    <origin xyz="-0.205 -0.205 0" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit effort="17" velocity="42.9351" />
+  </joint>
+  <joint name="drive_3" type="continuous">
+    <parent link="steer3" />
+    <child link="wheel3" />
+    <origin xyz="-0.03 0 0.075" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit effort="36" velocity="50.2655" />
+  </joint>
+  <joint name="shoulder_L_mount" type="fixed">
+    <parent link="carriage" />
+    <child link="shoulder_L" />
+    <origin xyz="0.11 0.22 0" rpy="0 0 -0.349066" />
+  </joint>
+  <joint name="left_j1" type="revolute">
+    <parent link="shoulder_L" />
+    <child link="arm1_L" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit effort="120" velocity="20.944" lower="-1.0472" upper="3.14159" />
+  </joint>
+  <joint name="left_j2" type="revolute">
+    <parent link="arm1_L" />
+    <child link="arm2_L" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="1 0 0" />
+    <limit effort="120" velocity="20.944" lower="-0.349066" upper="2.96706" />
+  </joint>
+  <joint name="left_j3" type="revolute">
+    <parent link="arm2_L" />
+    <child link="arm3_L" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit effort="60" velocity="20.4204" lower="-2.61799" upper="2.61799" />
+  </joint>
+  <joint name="left_j4" type="revolute">
+    <parent link="arm3_L" />
+    <child link="arm4_L" />
+    <origin xyz="0 0 -0.31" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit effort="69.84" velocity="25.1327" lower="0" upper="2.0944" />
+  </joint>
+  <joint name="left_j5" type="revolute">
+    <parent link="arm4_L" />
+    <child link="arm5_L" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 1" />
+    <limit effort="17" velocity="42.9351" lower="-2.79253" upper="2.79253" />
+  </joint>
+  <joint name="left_j6" type="revolute">
+    <parent link="arm5_L" />
+    <child link="arm6_L" />
+    <origin xyz="0 0 -0.28" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit effort="16.49" velocity="42.9351" lower="-1.39626" upper="1.39626" />
+  </joint>
+  <joint name="left_j7" type="revolute">
+    <parent link="arm6_L" />
+    <child link="arm7_L" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="1 0 0" />
+    <limit effort="17" velocity="42.9351" lower="-0.698132" upper="0.610865" />
+  </joint>
+  <joint name="left_jaw_a" type="prismatic">
+    <parent link="arm7_L" />
+    <child link="jawL_L" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit effort="140" velocity="0.5" lower="0" upper="0.045" />
+  </joint>
+  <joint name="left_jaw_b" type="prismatic">
+    <parent link="arm7_L" />
+    <child link="jawR_L" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit effort="140" velocity="0.5" lower="0" upper="0.045" />
+    <mimic joint="left_jaw_a" />
+  </joint>
+  <joint name="shoulder_R_mount" type="fixed">
+    <parent link="carriage" />
+    <child link="shoulder_R" />
+    <origin xyz="0.11 -0.22 0" rpy="0 0 0.349066" />
+  </joint>
+  <joint name="right_j1" type="revolute">
+    <parent link="shoulder_R" />
+    <child link="arm1_R" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit effort="120" velocity="20.944" lower="-1.0472" upper="3.14159" />
+  </joint>
+  <joint name="right_j2" type="revolute">
+    <parent link="arm1_R" />
+    <child link="arm2_R" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="-1 0 0" />
+    <limit effort="120" velocity="20.944" lower="-0.349066" upper="2.96706" />
+  </joint>
+  <joint name="right_j3" type="revolute">
+    <parent link="arm2_R" />
+    <child link="arm3_R" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 -1" />
+    <limit effort="60" velocity="20.4204" lower="-2.61799" upper="2.61799" />
+  </joint>
+  <joint name="right_j4" type="revolute">
+    <parent link="arm3_R" />
+    <child link="arm4_R" />
+    <origin xyz="0 0 -0.31" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit effort="69.84" velocity="25.1327" lower="0" upper="2.0944" />
+  </joint>
+  <joint name="right_j5" type="revolute">
+    <parent link="arm4_R" />
+    <child link="arm5_R" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 0 -1" />
+    <limit effort="17" velocity="42.9351" lower="-2.79253" upper="2.79253" />
+  </joint>
+  <joint name="right_j6" type="revolute">
+    <parent link="arm5_R" />
+    <child link="arm6_R" />
+    <origin xyz="0 0 -0.28" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit effort="16.49" velocity="42.9351" lower="-1.39626" upper="1.39626" />
+  </joint>
+  <joint name="right_j7" type="revolute">
+    <parent link="arm6_R" />
+    <child link="arm7_R" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="-1 0 0" />
+    <limit effort="17" velocity="42.9351" lower="-0.698132" upper="0.610865" />
+  </joint>
+  <joint name="right_jaw_a" type="prismatic">
+    <parent link="arm7_R" />
+    <child link="jawL_R" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 -1 0" />
+    <limit effort="140" velocity="0.5" lower="0" upper="0.045" />
+  </joint>
+  <joint name="right_jaw_b" type="prismatic">
+    <parent link="arm7_R" />
+    <child link="jawR_R" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <axis xyz="0 1 0" />
+    <limit effort="140" velocity="0.5" lower="0" upper="0.045" />
+    <mimic joint="right_jaw_a" />
+  </joint>
+  <link name="tcp_L" />
+  <joint name="tcp_L_mount" type="fixed">
+    <parent link="arm7_L" />
+    <child link="tcp_L" />
+    <origin xyz="0 0 -0.17" rpy="0 0 0" />
+  </joint>
+  <link name="tcp_R" />
+  <joint name="tcp_R_mount" type="fixed">
+    <parent link="arm7_R" />
+    <child link="tcp_R" />
+    <origin xyz="0 0 -0.17" rpy="0 0 0" />
+  </joint>
+</robot>

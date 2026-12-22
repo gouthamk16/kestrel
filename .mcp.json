@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "kestrel": { "command": "python", "args": ["sim/server.py"] }
+  }
+}

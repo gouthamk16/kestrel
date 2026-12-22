@@ -1,0 +1,61 @@
+{
+ "pairs_tested": 228,
+ "overlaps": [
+  {
+   "a": "TS-04",
+   "a_link": "torso",
+   "b": "TS-10",
+   "b_link": "torso",
+   "mm3": 198.8,
+   "intended": true
+  },
+  {
+   "a": "UA-05",
+   "a_link": "arm4_L",
+   "b": "BL-425-25",
+   "b_link": "arm3_L",
+   "mm3": 62.8,
+   "intended": true
+  },
+  {
+   "a": "WR-03",
+   "a_link": "arm6_L",
+   "b": "BL-400-15",
+   "b_link": "arm5_L",
+   "mm3": 20.2,
+   "intended": true
+  },
+  {
+   "a": "FA-05",
+   "a_link": "arm5_L",
+   "b": "BL-400-15",
+   "b_link": "arm5_L",
+   "mm3": 20.2,
+   "intended": true
+  },
+  {
+   "a": "UA-04",
+   "a_link": "arm3_L",
+   "b": "BL-425-25",
+   "b_link": "arm3_L",
+   "mm3": 15.1,
+   "intended": true
+  },
+  {
+   "a": "TS-07",
+   "a_link": "torso",
+   "b": "BL-LIFT",
+   "b_link": "torso",
+   "mm3": 9.9,
+   "intended": true
+  },
+  {
+   "a": "TS-09",
+   "a_link": "torso",
+   "b": "BL-LIFT",
+   "b_link": "torso",
+   "mm3": 9.5,
+   "intended": true
+  }
+ ]
+}

@@ -1,0 +1,65 @@
+# Kestrel v1.0
+
+A two-arm robot on wheels, designed from scratch, that an AI can drive from its cameras in a realistic simulated home.
+
+![Claude tidies two rooms by driving Kestrel over MCP. Insets: head and wrist cameras.](sim/media/kestrel_claude.gif)
+
+Claude is driving here. It sees only the robot's camera pictures and its own readings, chooses every move, and is never told where the objects are. All five objects ended up in the right place, in 169 tool calls and about 3 minutes of robot time. That is one run, not a success rate. [Full-quality clip](sim/media/kestrel_claude.mp4)
+
+## The robot
+
+| | |
+|---|---|
+| Arms | two, 7 joints each, 760 mm reach, 90 mm grippers |
+| Body | lift, waist, pan-tilt head |
+| Base | four powered casters: drives and turns in any direction |
+| Motors | 28, off-the-shelf RobStride units |
+| Cameras | one on the head, one on each wrist, all with depth |
+| Mass | about 90 kg |
+| Payload per arm | 1.5 kg at full reach, 3 kg at 0.64 m (calculated) |
+| Hand speed | 10.3 m/s (calculated) |
+
+Every part is modelled in code and has its own drawing. No hardware has been built.
+
+## The simulation
+
+- **Physics:** [MuJoCo](https://mujoco.org), in 2 ms steps. The robot model is generated from the design, with its real masses, joint limits and motor limits.
+- **Control:** a 500 Hz controller turns each command into motor torques and never exceeds what the motors can give.
+- **Home:** two rooms joined by a doorway. Furniture, objects and surfaces are [Poly Haven](https://polyhaven.com) scans, with simple hidden shapes for contact.
+- **Pictures:** MuJoCo's Filament renderer, lit by a photographed room and a sun through the windows.
+- **Real-world flaws:** noisy depth, slightly misplaced cameras and wheels that drift. The sizes of these errors are assumed, not measured.
+- **Tasks:** [Gymnasium](https://gymnasium.farama.org) environments that lay out the objects at random and know when a task is done.
+
+## How the AI drives
+
+The MCP server offers what a real robot could:
+
+| | |
+|---|---|
+| See | `look` takes a picture, `measure` gives the 3D position of a pixel |
+| Sense | `state` reads the joints, torques, hands and base, `locate` finds the robot on the house map |
+| Move | `drive_to`, `drive`, `move_hand`, `gripper`, `home`, `move_joints`, `apply_torque`, `set_mode` |
+
+The robot knows the map of the rooms and furniture and refuses hand moves that would hit them. It knows nothing about the loose objects. `reset` starts a task: try `tidy`, `swap`, `fetch_apple` or `lemon_in_bowl`.
+
+## Drive it with your AI
+
+Tested on Windows 11 with Python 3.12 and an RTX 4060.
+
+```
+git clone https://github.com/gouthamk16/kestrel
+cd kestrel
+pip install mujoco==4.2.0 gymnasium==1.4.0 mcp==2.4.0 pillow opencv-python
+```
+
+**Claude Code:** run `claude` in this folder, approve the `kestrel` server, and ask: *"Drive Kestrel and tidy the house."* The server and the [`drive-kestrel` skill](.claude/skills/drive-kestrel/SKILL.md) load by themselves.
+
+**Any other AI that supports MCP and images:** add a server with the command `python` and the full path to `sim/server.py`, then give the AI the skill file as instructions.
+
+## What's here
+
+- `sim/`: simulator and MCP server
+- `dossier/`: the full design write-up. Start with the PDF.
+- `drawings/`: 17 assembly sheets and 85 part sheets
+- `reference/`: 3D model (GLB), STL parts, URDF and parts list
+- `source/`: the code that generates the robot

@@ -1,0 +1,66 @@
+{
+  "robot": "KESTREL",
+  "status": "design specification, not running software",
+  "units": "SI: m, rad, s, N, N m, kg. Quaternions are x y z w. World frame: X forward, Y left, Z up.",
+  "rates_hz": {"motor_loop": "inside each drive", "realtime_controller": 500, "policy_actions": [10, 50], "heartbeat_from_jetson": 100, "cameras": 30},
+  "timeouts_s": {"heartbeat_lost_then_damped_stop": 0.05, "action_chunk_exhausted_then_hold": 0.1},
+  "observation": {
+    "joint_pos": {"size": 20, "order": ["left_j1..j7", "right_j1..j7", "left_jaw", "right_jaw", "lift", "waist", "head_pan", "head_tilt"]},
+    "joint_vel": {"size": 20}, "joint_torque_est": {"size": 20, "note": "from motor current; no force sensor is fitted"},
+    "tcp_pose": {"left": 7, "right": 7, "frame": "carriage"}, "tcp_wrench_est": {"left": 6, "right": 6, "note": "torque estimate minus dynamics model; poor near singularities"},
+    "base": {"twist_vx_vy_wz": 3, "odometry_x_y_yaw": 3, "imu_gravity": 3},
+    "images": {"head": "D455 RGB-D", "left_wrist": "D405 RGB-D", "right_wrist": "D405 RGB-D"},
+    "status": {"mode": "enum", "clamped": "bool per action field: true when the controller altered the command", "fault": "string"}
+  },
+  "action_default": {
+    "name": "whole_body_ee_v1", "size": 29,
+    "fields": [
+      {"name": "left_tcp_pos", "size": 3, "meaning": "target position in the carriage frame"},
+      {"name": "left_tcp_rot6d", "size": 6, "meaning": "first two columns of the target rotation matrix"},
+      {"name": "left_grip", "size": 1, "range": [0.0, 0.09], "meaning": "jaw opening"},
+      {"name": "right_tcp_pos", "size": 3}, {"name": "right_tcp_rot6d", "size": 6}, {"name": "right_grip", "size": 1, "range": [0.0, 0.09]},
+      {"name": "stiffness", "size": 2, "range": [0.0, 1.0], "meaning": "one compliance dial per arm, log-scaled between the two impedance presets"},
+      {"name": "base_twist", "size": 3, "meaning": "vx, vy, wz in the base frame"},
+      {"name": "lift", "size": 1, "range": [0.0, 0.52]}, {"name": "waist", "size": 1, "range": [-2.967, 2.967]},
+      {"name": "head", "size": 2, "range": [[-1.920, 1.920], [-1.047, 1.309]]}
+    ],
+    "chunking": "send 8 to 50 timestamped steps; the controller interpolates to 500 Hz and blends overlapping chunks"
+  },
+  "action_joint": {"name": "joint_v1", "size": 23, "fields": ["left_j1..j7", "left_grip", "right_j1..j7", "right_grip", "lift", "waist", "head_pan", "head_tilt", "base_vx", "base_vy", "base_wz"], "use": "leader-arm teleoperation and joint-space policies"},
+  "impedance_presets": {
+    "soft": {"kp_pos_N_per_m": 150, "kp_rot_Nm_per_rad": 8, "damping_ratio": 1.0},
+    "stiff": {"kp_pos_N_per_m": 1500, "kp_rot_Nm_per_rad": 40, "damping_ratio": 0.8},
+    "note": "starting values to tune on hardware"
+  },
+  "joint_limits": {
+    "j1": [-1.0472, 3.1416], "j2": [-0.3491, 2.9671], "j3": [-2.6180, 2.6180], "j4": [0.0, 2.0944], "j5": [-2.7925, 2.7925], "j6": [-1.3963, 1.3963], "j7": [-0.6981, 0.6109],
+    "soft_margin_rad": 0.05,
+    "coupled": "below 0.36 m of lift, straight hanging arms hit the base: run the collision model on every target, joint limits alone are not enough"
+  },
+  "torque_limits_Nm": {
+    "continuous_rms": [35, 35, 21, 21.3, 7, 6.8, 7],
+    "moving_peak": [96, 96, 48, 26.8, 13.6, 10.7, 13.6],
+    "burst_peak_rig_only": [96, 96, 48, 40, 13.6, 13.2, 13.6],
+    "gripper_motor": {"continuous": 1.8, "cap": 2.8}, "lift_motor": {"continuous": 8.0, "cap": 8.0, "note": "belt working tension, not the motor, sets this"}, "waist": {"continuous": 35, "cap": 96}
+  },
+  "modes": {
+    "teach":  {"tcp_mps": 0.25, "base_mps": 0.25, "lift_mps": 0.1, "who": "hand on the enabling device"},
+    "shared": {"tcp_mps": 1.0, "base_mps": 1.0, "lift_mps": 0.3, "who": "default after start; people may be near; force cap needs its own risk assessment"},
+    "work":   {"tcp_mps": 4.0, "base_mps": 1.5, "lift_mps": 0.6, "who": "area scanned clear of people"},
+    "fast":   {"tcp_mps": 8.0, "base_mps": 3.0, "lift_mps": 0.8, "who": "fenced cell"},
+    "burst":  {"tcp_mps": 12.0, "base_mps": 0.0, "lift_mps": 0.0, "who": "test rig only, no payload, single arm"},
+    "rule": "only a person at the robot can raise the mode; no policy or language model call can"
+  },
+  "controller_guards": ["joint, speed, torque and belt caps", "self-collision distance from the capsule model", "tipping: base acceleration at most 2.3 / 1.9 / 1.7 m/s2 at lift 0 / 0.26 / 0.52 m", "motor RMS over 10 s below rated torque", "clamp and report, never silently drop"],
+  "llm_tools": [
+    {"name": "get_state", "description": "Pose, held objects, mode, battery and any fault.", "input_schema": {"type": "object", "properties": {}}},
+    {"name": "find_object", "description": "Look for an object and return ids with poses and confidence.", "input_schema": {"type": "object", "properties": {"text": {"type": "string"}, "region": {"type": "string"}}, "required": ["text"]}},
+    {"name": "look_at", "description": "Point the head camera at an object id or a point.", "input_schema": {"type": "object", "properties": {"object_id": {"type": "string"}, "point": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}}},
+    {"name": "drive_to", "description": "Drive the base to a pose on the map, or next to an object.", "input_schema": {"type": "object", "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "yaw": {"type": "number"}, "object_id": {"type": "string"}, "speed": {"enum": ["slow", "normal"]}}}},
+    {"name": "pick", "description": "Grasp an object. The arm is chosen for you unless given.", "input_schema": {"type": "object", "properties": {"object_id": {"type": "string"}, "arm": {"enum": ["left", "right", "both"]}, "grip_force_N": {"type": "number", "minimum": 5, "maximum": 90}}, "required": ["object_id"]}},
+    {"name": "place", "description": "Put down the held object at a point or on a named surface.", "input_schema": {"type": "object", "properties": {"arm": {"enum": ["left", "right", "both"]}, "target": {"type": "string"}, "point": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}, "required": ["arm"]}},
+    {"name": "run_policy", "description": "Run a trained policy by name until it reports success or the time limit.", "input_schema": {"type": "object", "properties": {"policy": {"type": "string"}, "instruction": {"type": "string"}, "timeout_s": {"type": "number", "maximum": 120}}, "required": ["policy", "timeout_s"]}},
+    {"name": "stop", "description": "Damped stop, hold position.", "input_schema": {"type": "object", "properties": {}}}
+  ],
+  "tool_result": {"ok": "bool", "reason": "short text a model can act on, such as: out of reach by 0.12 m, drive closer", "state": "as get_state"}
+}

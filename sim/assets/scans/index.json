@@ -1,0 +1,822 @@
+{
+ "parts": {
+  "apple": {
+   "size": [
+    0.08000016808509826,
+    0.07863940142095088,
+    0.07001975411196326
+   ],
+   "meshes": [
+    {
+     "obj": "apple_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "food_apple_01_diff_dull_2048.png",
+       "../vendor/polyhaven/food_apple_01/textures/food_apple_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "food_apple_01_rough_dull_2048.png",
+       "../vendor/polyhaven/food_apple_01/textures/food_apple_01_rough_4k.jpg"
+      ],
+      "normal": [
+       "food_apple_01_nor_gl_dull_2048.png",
+       "../vendor/polyhaven/food_apple_01/textures/food_apple_01_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "lemon": {
+   "size": [
+    0.06868193298578262,
+    0.09536931291222572,
+    0.0682600848376751
+   ],
+   "meshes": [
+    {
+     "obj": "lemon_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "lemon_diff_dull_2048.png",
+       "../vendor/polyhaven/lemon/textures/lemon_diff_4k.jpg"
+      ],
+      "orm": [
+       "lemon_arm_dull_2048.png",
+       "../vendor/polyhaven/lemon/textures/lemon_arm_4k.jpg"
+      ],
+      "normal": [
+       "lemon_nor_gl_dull_2048.png",
+       "../vendor/polyhaven/lemon/textures/lemon_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "lime": {
+   "size": [
+    0.0600700993090868,
+    0.0754411633242853,
+    0.06133793853223324
+   ],
+   "meshes": [
+    {
+     "obj": "lime_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "food_lime_01_diff_dull_2048.png",
+       "../vendor/polyhaven/food_lime_01/textures/food_lime_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "food_lime_01_rough_dull_2048.png",
+       "../vendor/polyhaven/food_lime_01/textures/food_lime_01_rough_4k.jpg"
+      ],
+      "normal": [
+       "food_lime_01_nor_gl_dull_2048.png",
+       "../vendor/polyhaven/food_lime_01/textures/food_lime_01_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "onion": {
+   "size": [
+    0.0724824033677578,
+    0.068636579439044,
+    0.08637567976256832
+   ],
+   "meshes": [
+    {
+     "obj": "onion_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "yellow_onion_diff_dull_2048.png",
+       "../vendor/polyhaven/yellow_onion/textures/yellow_onion_diff_4k.jpg"
+      ],
+      "orm": [
+       "yellow_onion_arm_dull_2048.png",
+       "../vendor/polyhaven/yellow_onion/textures/yellow_onion_arm_4k.jpg"
+      ],
+      "normal": [
+       "yellow_onion_nor_gl_dull_2048.png",
+       "../vendor/polyhaven/yellow_onion/textures/yellow_onion_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "baseball": {
+   "size": [
+    0.07351787015795708,
+    0.07516900822520256,
+    0.07532951608300209
+   ],
+   "meshes": [
+    {
+     "obj": "baseball_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "baseball_01_diff_dull_2048.png",
+       "../vendor/polyhaven/baseball_01/textures/baseball_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "baseball_01_rough_dull_2048.png",
+       "../vendor/polyhaven/baseball_01/textures/baseball_01_rough_4k.jpg"
+      ],
+      "normal": [
+       "baseball_01_nor_gl_dull_2048.png",
+       "../vendor/polyhaven/baseball_01/textures/baseball_01_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "croissant": {
+   "size": [
+    0.20000000298023224,
+    0.07551151886582375,
+    0.06199566961731762
+   ],
+   "meshes": [
+    {
+     "obj": "croissant_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "croissant_diff_dull_2048.png",
+       "../vendor/polyhaven/croissant/textures/croissant_diff_4k.jpg"
+      ],
+      "orm": [
+       "croissant_arm_dull_2048.png",
+       "../vendor/polyhaven/croissant/textures/croissant_arm_4k.jpg"
+      ],
+      "normal": [
+       "croissant_nor_gl_dull_2048.png",
+       "../vendor/polyhaven/croissant/textures/croissant_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "spray_can": {
+   "size": [
+    0.0669858492910862,
+    0.06459099799394608,
+    0.1648811548948288
+   ],
+   "meshes": [
+    {
+     "obj": "spray_can_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "lubricant_spray_diff_2048.png",
+       "../vendor/polyhaven/lubricant_spray/textures/lubricant_spray_diff_4k.jpg"
+      ],
+      "orm": [
+       "lubricant_spray_arm_2048.png",
+       "../vendor/polyhaven/lubricant_spray/textures/lubricant_spray_arm_4k.jpg"
+      ],
+      "normal": [
+       "lubricant_spray_nor_gl_2048.png",
+       "../vendor/polyhaven/lubricant_spray/textures/lubricant_spray_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "milk_can": {
+   "size": [
+    0.07315619997680187,
+    0.07315619997680187,
+    0.07125003822147846
+   ],
+   "meshes": [
+    {
+     "obj": "milk_can_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "russian_food_cans_01_diff_2048.png",
+       "../vendor/polyhaven/russian_food_cans_01/textures/russian_food_cans_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "russian_food_cans_01_arm_2048.png",
+       "../vendor/polyhaven/russian_food_cans_01/textures/russian_food_cans_01_arm_4k.jpg"
+      ],
+      "normal": [
+       "russian_food_cans_01_nor_gl_2048.png",
+       "../vendor/polyhaven/russian_food_cans_01/textures/russian_food_cans_01_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "fish_can": {
+   "size": [
+    0.0877874456346035,
+    0.0877874456346035,
+    0.03846520762890577
+   ],
+   "meshes": [
+    {
+     "obj": "fish_can_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "russian_food_cans_01_diff_2048.png",
+       "../vendor/polyhaven/russian_food_cans_01/textures/russian_food_cans_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "russian_food_cans_01_arm_2048.png",
+       "../vendor/polyhaven/russian_food_cans_01/textures/russian_food_cans_01_arm_4k.jpg"
+      ],
+      "normal": [
+       "russian_food_cans_01_nor_gl_2048.png",
+       "../vendor/polyhaven/russian_food_cans_01/textures/russian_food_cans_01_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "salt_box": {
+   "size": [
+    0.06340729519724846,
+    0.050760522857308386,
+    0.1613099843263626
+   ],
+   "meshes": [
+    {
+     "obj": "salt_box_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "russian_food_cans_01_diff_2048.png",
+       "../vendor/polyhaven/russian_food_cans_01/textures/russian_food_cans_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "russian_food_cans_01_arm_2048.png",
+       "../vendor/polyhaven/russian_food_cans_01/textures/russian_food_cans_01_arm_4k.jpg"
+      ],
+      "normal": [
+       "russian_food_cans_01_nor_gl_2048.png",
+       "../vendor/polyhaven/russian_food_cans_01/textures/russian_food_cans_01_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "bowl": {
+   "size": [
+    0.13071347028017044,
+    0.12453967705368996,
+    0.07309794479806442
+   ],
+   "meshes": [
+    {
+     "obj": "bowl_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "wooden_bowl_02_diff_dull_2048.png",
+       "../vendor/polyhaven/wooden_bowl_02/textures/wooden_bowl_02_diff_4k.jpg"
+      ],
+      "orm": [
+       "wooden_bowl_02_arm_dull_2048.png",
+       "../vendor/polyhaven/wooden_bowl_02/textures/wooden_bowl_02_arm_4k.jpg"
+      ],
+      "normal": [
+       "wooden_bowl_02_nor_gl_dull_2048.png",
+       "../vendor/polyhaven/wooden_bowl_02/textures/wooden_bowl_02_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ],
+   "rim": [
+    0.07309794479806442,
+    0.07220276498992462,
+    0.06553990447719116,
+    0.052279729934525676,
+    0.048308086188626476,
+    0.05638179236848373,
+    0.06556941622693557,
+    0.07179976308543701,
+    0.07195655310351867,
+    0.07069760614831466,
+    0.06308818662364502,
+    0.05663862505753059,
+    0.054008696766686626,
+    0.057071909846854396,
+    0.06350488269526977,
+    0.0709760566969635
+   ]
+  },
+  "table": {
+   "size": [
+    1.13441663980484,
+    0.7060248255729675,
+    0.7995428870490286
+   ],
+   "meshes": [
+    {
+     "obj": "table_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "wooden_table_02_diff_2048.png",
+       "../vendor/polyhaven/wooden_table_02/textures/wooden_table_02_diff_4k.jpg"
+      ],
+      "orm": [
+       "wooden_table_02_arm_2048.png",
+       "../vendor/polyhaven/wooden_table_02/textures/wooden_table_02_arm_4k.jpg"
+      ],
+      "normal": [
+       "wooden_table_02_nor_gl_2048.png",
+       "../vendor/polyhaven/wooden_table_02/textures/wooden_table_02_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "board": {
+   "size": [
+    0.4498896151781082,
+    0.2466525286436081,
+    0.04125304119224893
+   ],
+   "meshes": [
+    {
+     "obj": "board_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "wooden_cutting_board_diff_dull_2048.png",
+       "../vendor/polyhaven/wooden_cutting_board/textures/wooden_cutting_board_diff_4k.jpg"
+      ],
+      "orm": [
+       "wooden_cutting_board_arm_dull_2048.png",
+       "../vendor/polyhaven/wooden_cutting_board/textures/wooden_cutting_board_arm_4k.jpg"
+      ],
+      "normal": [
+       "wooden_cutting_board_nor_gl_dull_2048.png",
+       "../vendor/polyhaven/wooden_cutting_board/textures/wooden_cutting_board_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "spoon": {
+   "size": [
+    0.08666010573506355,
+    0.2776350826025009,
+    0.025113525800406933
+   ],
+   "meshes": [
+    {
+     "obj": "spoon_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "wooden_spoon_diff_dull_1024.png",
+       "../vendor/polyhaven/wooden_spoon/textures/wooden_spoon_diff_4k.jpg"
+      ],
+      "orm": [
+       "wooden_spoon_arm_dull_1024.png",
+       "../vendor/polyhaven/wooden_spoon/textures/wooden_spoon_arm_4k.jpg"
+      ],
+      "normal": [
+       "wooden_spoon_nor_gl_dull_1024.png",
+       "../vendor/polyhaven/wooden_spoon/textures/wooden_spoon_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "tin": {
+   "size": [
+    0.0875563956797123,
+    0.08754613995552063,
+    0.13041614861867856
+   ],
+   "meshes": [
+    {
+     "obj": "tin_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "cleaner_tin_01_diff_1024.png",
+       "../vendor/polyhaven/cleaner_tin_01/textures/cleaner_tin_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "cleaner_tin_01_arm_1024.png",
+       "../vendor/polyhaven/cleaner_tin_01/textures/cleaner_tin_01_arm_4k.jpg"
+      ],
+      "normal": [
+       "cleaner_tin_01_nor_gl_1024.png",
+       "../vendor/polyhaven/cleaner_tin_01/textures/cleaner_tin_01_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "teapot": {
+   "size": [
+    0.16475214064121246,
+    0.26779401302337646,
+    0.16434669015870895
+   ],
+   "meshes": [
+    {
+     "obj": "teapot_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "tea_set_01_diff_2048.png",
+       "../vendor/polyhaven/tea_set_01/textures/tea_set_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "tea_set_01_arm_2048.png",
+       "../vendor/polyhaven/tea_set_01/textures/tea_set_01_arm_4k.jpg"
+      ],
+      "normal": [
+       "tea_set_01_nor_gl_2048.png",
+       "../vendor/polyhaven/tea_set_01/textures/tea_set_01_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "cup": {
+   "size": [
+    0.10691837221384048,
+    0.1329653263092041,
+    0.06735046836547554
+   ],
+   "meshes": [
+    {
+     "obj": "cup_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "tea_set_01_diff_2048.png",
+       "../vendor/polyhaven/tea_set_01/textures/tea_set_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "tea_set_01_arm_2048.png",
+       "../vendor/polyhaven/tea_set_01/textures/tea_set_01_arm_4k.jpg"
+      ],
+      "normal": [
+       "tea_set_01_nor_gl_2048.png",
+       "../vendor/polyhaven/tea_set_01/textures/tea_set_01_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "saucer": {
+   "size": [
+    0.14895237237215042,
+    0.1489524096250534,
+    0.015911136753857136
+   ],
+   "meshes": [
+    {
+     "obj": "saucer_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "tea_set_01_diff_2048.png",
+       "../vendor/polyhaven/tea_set_01/textures/tea_set_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "tea_set_01_arm_2048.png",
+       "../vendor/polyhaven/tea_set_01/textures/tea_set_01_arm_4k.jpg"
+      ],
+      "normal": [
+       "tea_set_01_nor_gl_2048.png",
+       "../vendor/polyhaven/tea_set_01/textures/tea_set_01_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "cabinet": {
+   "size": [
+    2.4400004148483276,
+    0.5200000107288361,
+    0.6801425069570541
+   ],
+   "meshes": [
+    {
+     "obj": "cabinet_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "modern_wooden_cabinet_diff_dull_2048.png",
+       "../vendor/polyhaven/modern_wooden_cabinet/textures/modern_wooden_cabinet_diff_4k.jpg"
+      ],
+      "orm": [
+       "modern_wooden_cabinet_arm_dull_2048.png",
+       "../vendor/polyhaven/modern_wooden_cabinet/textures/modern_wooden_cabinet_arm_4k.jpg"
+      ],
+      "normal": [
+       "modern_wooden_cabinet_nor_gl_dull_2048.png",
+       "../vendor/polyhaven/modern_wooden_cabinet/textures/modern_wooden_cabinet_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "chair": {
+   "size": [
+    0.4335707724094391,
+    0.5764201134443283,
+    0.9733776897192001
+   ],
+   "meshes": [
+    {
+     "obj": "chair_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "dining_chair_02_diff_1024.png",
+       "../vendor/polyhaven/dining_chair_02/textures/dining_chair_02_diff_4k.jpg"
+      ],
+      "orm": [
+       "dining_chair_02_arm_1024.png",
+       "../vendor/polyhaven/dining_chair_02/textures/dining_chair_02_arm_4k.jpg"
+      ],
+      "normal": [
+       "dining_chair_02_nor_gl_1024.png",
+       "../vendor/polyhaven/dining_chair_02/textures/dining_chair_02_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "plant": {
+   "size": [
+    0.16788632422685623,
+    0.18475142866373062,
+    0.2674576655845158
+   ],
+   "meshes": [
+    {
+     "obj": "plant_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "potted_plant_04_diff_dull_1024.png",
+       "../vendor/polyhaven/potted_plant_04/textures/potted_plant_04_diff_4k.jpg"
+      ],
+      "orm": [
+       "potted_plant_04_arm_dull_1024.png",
+       "../vendor/polyhaven/potted_plant_04/textures/potted_plant_04_arm_4k.jpg"
+      ],
+      "normal": [
+       "potted_plant_04_nor_gl_dull_1024.png",
+       "../vendor/polyhaven/potted_plant_04/textures/potted_plant_04_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "clock": {
+   "size": [
+    0.3204909861087799,
+    0.0472230945505423,
+    0.3204909861087799
+   ],
+   "meshes": [
+    {
+     "obj": "clock_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "wall_clock_diff_1024.png",
+       "../vendor/polyhaven/wall_clock/textures/wall_clock_diff_4k.jpg"
+      ],
+      "orm": [
+       "wall_clock_arm_1024.png",
+       "../vendor/polyhaven/wall_clock/textures/wall_clock_arm_4k.jpg"
+      ],
+      "normal": [
+       "wall_clock_nor_gl_1024.png",
+       "../vendor/polyhaven/wall_clock/textures/wall_clock_nor_gl_4k.jpg"
+      ]
+     }
+    },
+    {
+     "obj": "clock_1.obj",
+     "glass": true,
+     "maps": {}
+    }
+   ]
+  },
+  "books": {
+   "size": [
+    0.5512974252924323,
+    0.16306233406066895,
+    0.23741818653931634
+   ],
+   "meshes": [
+    {
+     "obj": "books_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "book_encyclopedia_set_01_cover_diff_1024.png",
+       "../vendor/polyhaven/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_cover_diff_4k.jpg"
+      ],
+      "orm": [
+       "book_encyclopedia_set_01_cover_arm_1024.png",
+       "../vendor/polyhaven/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_cover_arm_4k.jpg"
+      ],
+      "normal": [
+       "book_encyclopedia_set_01_cover_nor_gl_1024.png",
+       "../vendor/polyhaven/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_cover_nor_gl_4k.jpg"
+      ]
+     }
+    },
+    {
+     "obj": "books_1.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "book_encyclopedia_set_01_paper_diff_dull_1024.png",
+       "../vendor/polyhaven/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_paper_diff_4k.jpg"
+      ],
+      "orm": [
+       "book_encyclopedia_set_01_paper_roughness_dull_1024.png",
+       "../vendor/polyhaven/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_paper_roughness_4k.jpg"
+      ],
+      "normal": [
+       "book_encyclopedia_set_01_paper_nor_gl_dull_1024.png",
+       "../vendor/polyhaven/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_paper_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "lamp": {
+   "size": [
+    0.4316493272781372,
+    0.4316607564687729,
+    0.9515514969825745
+   ],
+   "meshes": [
+    {
+     "obj": "lamp_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "modern_ceiling_lamp_01_diff_1024.png",
+       "../vendor/polyhaven/modern_ceiling_lamp_01/textures/modern_ceiling_lamp_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "modern_ceiling_lamp_01_arm_1024.png",
+       "../vendor/polyhaven/modern_ceiling_lamp_01/textures/modern_ceiling_lamp_01_arm_4k.jpg"
+      ],
+      "normal": [
+       "modern_ceiling_lamp_01_nor_gl_1024.png",
+       "../vendor/polyhaven/modern_ceiling_lamp_01/textures/modern_ceiling_lamp_01_nor_gl_4k.jpg"
+      ]
+     }
+    },
+    {
+     "obj": "lamp_1.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "modern_ceiling_lamp_01_diff_1024.png",
+       "../vendor/polyhaven/modern_ceiling_lamp_01/textures/modern_ceiling_lamp_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "modern_ceiling_lamp_01_arm_1024.png",
+       "../vendor/polyhaven/modern_ceiling_lamp_01/textures/modern_ceiling_lamp_01_arm_4k.jpg"
+      ],
+      "normal": [
+       "modern_ceiling_lamp_01_nor_gl_1024.png",
+       "../vendor/polyhaven/modern_ceiling_lamp_01/textures/modern_ceiling_lamp_01_nor_gl_4k.jpg"
+      ]
+     }
+    },
+    {
+     "obj": "lamp_2.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "modern_ceiling_lamp_01_diff_1024.png",
+       "../vendor/polyhaven/modern_ceiling_lamp_01/textures/modern_ceiling_lamp_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "modern_ceiling_lamp_01_arm_1024.png",
+       "../vendor/polyhaven/modern_ceiling_lamp_01/textures/modern_ceiling_lamp_01_arm_4k.jpg"
+      ],
+      "normal": [
+       "modern_ceiling_lamp_01_nor_gl_1024.png",
+       "../vendor/polyhaven/modern_ceiling_lamp_01/textures/modern_ceiling_lamp_01_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "shelves": {
+   "size": [
+    1.0974145412445069,
+    0.5021175384521485,
+    2.1405006067827346
+   ],
+   "meshes": [
+    {
+     "obj": "shelves_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "steel_frame_shelves_01_diff_1024.png",
+       "../vendor/polyhaven/steel_frame_shelves_01/textures/steel_frame_shelves_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "steel_frame_shelves_01_arm_1024.png",
+       "../vendor/polyhaven/steel_frame_shelves_01/textures/steel_frame_shelves_01_arm_4k.jpg"
+      ],
+      "normal": [
+       "steel_frame_shelves_01_nor_gl_1024.png",
+       "../vendor/polyhaven/steel_frame_shelves_01/textures/steel_frame_shelves_01_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "carton": {
+   "size": [
+    0.38702359795570374,
+    0.5158704221248627,
+    0.3417995572090149
+   ],
+   "meshes": [
+    {
+     "obj": "carton_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "cardboard_box_01_diff_dull_1024.png",
+       "../vendor/polyhaven/cardboard_box_01/textures/cardboard_box_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "cardboard_box_01_arm_dull_1024.png",
+       "../vendor/polyhaven/cardboard_box_01/textures/cardboard_box_01_arm_4k.jpg"
+      ],
+      "normal": [
+       "cardboard_box_01_nor_gl_dull_1024.png",
+       "../vendor/polyhaven/cardboard_box_01/textures/cardboard_box_01_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "surfaces": {
+  "floor": {
+   "rgb": [
+    "laminate_floor_02_diff_dull_2048.png",
+    "../vendor/polyhaven/laminate_floor_02/laminate_floor_02_diff_4k.jpg"
+   ],
+   "normal": [
+    "laminate_floor_02_nor_gl_dull_2048.png",
+    "../vendor/polyhaven/laminate_floor_02/laminate_floor_02_nor_gl_4k.jpg"
+   ],
+   "orm": [
+    "laminate_floor_02_arm_dull_2048.png",
+    "../vendor/polyhaven/laminate_floor_02/laminate_floor_02_arm_4k.jpg"
+   ]
+  },
+  "wall": {
+   "rgb": [
+    "white_plaster_02_diff_dull_2048.png",
+    "assets/scans/white_plaster_02_diff_dull_2048.png"
+   ],
+   "normal": [
+    "white_plaster_02_nor_gl_dull_2048.png",
+    "../vendor/polyhaven/white_plaster_02/white_plaster_02_nor_gl_4k.jpg"
+   ],
+   "orm": [
+    "white_plaster_02_arm_dull_2048.png",
+    "../vendor/polyhaven/white_plaster_02/white_plaster_02_arm_4k.jpg"
+   ]
+  }
+ },
+ "room": {
+  "hdr": "../vendor/polyhaven/wooden_lounge/wooden_lounge_8k.hdr",
+  "turn": -40,
+  "gain": [
+   0.8592848777770996,
+   1.0023672580718994,
+   1.2749192714691162
+  ]
+ }
+}

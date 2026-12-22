@@ -1,0 +1,60 @@
+{
+ "holes": 350,
+ "blocked": [
+  [
+   "TS-04",
+   "torso",
+   "foot cross bolt, M6 clear",
+   [
+    -95,
+    330
+   ],
+   "+y side: ['TS-03']; -y side: ['TS-03']"
+  ],
+  [
+   "TS-04",
+   "torso",
+   "foot cross bolt, M6 clear",
+   [
+    -95,
+    370
+   ],
+   "+y side: ['TS-03']; -y side: ['TS-03']"
+  ],
+  [
+   "TS-04",
+   "torso",
+   "foot cross bolt, M6 clear",
+   [
+    -45,
+    330
+   ],
+   "+y side: ['TS-03']; -y side: ['TS-03']"
+  ],
+  [
+   "TS-04",
+   "torso",
+   "foot cross bolt, M6 clear",
+   [
+    -45,
+    370
+   ],
+   "+y side: ['TS-03']; -y side: ['TS-03']"
+  ]
+ ],
+ "no_thread": {
+  "clear hole without thread": {
+   "SH-01 carriage: RS04 body mount, M4 clear": 10,
+   "TS-03 torso: column cross bolt, M6 clear": 4,
+   "TS-04 torso: foot cross bolt, M6 clear": 4
+  },
+  "thread facing thread": {},
+  "thread without screw": {
+   "WR-02 arm7_L: palm post, M4 tapped": 4,
+   "GR-01 arm7_L: MGN9 rail screw, M3 tapped, 20 pitch": 16,
+   "TS-04 torso: MGN15 rail screw, M3 tapped, 40 pitch": 38,
+   "TS-05 carriage: spring clamp, M5 tapped": 2,
+   "BS-01 base: steer housing, M5 tapped": 24
+  }
+ }
+}
