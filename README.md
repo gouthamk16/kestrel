@@ -2,9 +2,11 @@
 
 A two-arm robot on wheels, designed from scratch, that an AI can drive from its cameras in a realistic simulated home.
 
-![Claude tidies two rooms by driving Kestrel over MCP. Insets: head and wrist cameras.](sim/media/kestrel_claude.gif)
+https://github.com/user-attachments/assets/68aa61b6-9c2e-4d87-b85e-0a18297256c2
 
-Claude is driving here. It sees only the robot's camera pictures and its own readings, chooses every move, and is never told where the objects are. All five objects ended up in the right place, in 169 tool calls and about 3 minutes of robot time. That is one run, not a success rate. [Full-quality clip](sim/media/kestrel_claude.mp4)
+**There is no VLA and no specially trained policy.** Any LLM that can read images and use MCP tools can drive Kestrel from a prompt. So far it has been run with Claude.
+
+In the clip, Claude is driving and the insets show the head and wrist cameras. It sees only the robot's camera pictures and its own readings, chooses every move, and is never told where the objects are. All five objects ended up in the right place, in 169 tool calls and about 3 minutes of robot time. That is one run, not a success rate. [Full-quality clip](sim/media/kestrel_claude.mp4)
 
 ## The robot
 
@@ -19,7 +21,12 @@ Claude is driving here. It sees only the robot's camera pictures and its own rea
 | Payload per arm | 1.5 kg at full reach, 3 kg at 0.64 m (calculated) |
 | Hand speed | 10.3 m/s (calculated) |
 
-Every part is modelled in code and has its own drawing. No hardware has been built.
+Every part is modelled in code. No hardware has been built. The full design is here:
+
+- **[Design document](dossier/KESTREL-dossier.pdf):** how the robot works, with motor choices, torques and speeds
+- **[Assembly drawings](drawings/KESTREL-assembly.pdf):** 17 sheets
+- **[Part drawings](drawings/KESTREL-parts.pdf):** 85 sheets, one for each part
+- **[Parts list](reference/parts.csv)**, **[3D model](reference/KESTREL.glb)**, **[STL files](reference/stl)** and **[URDF](reference/kestrel.urdf)**
 
 ## The simulation
 
@@ -56,10 +63,7 @@ pip install mujoco==4.2.0 gymnasium==1.4.0 mcp==2.4.0 pillow opencv-python
 
 **Any other AI that supports MCP and images:** add a server with the command `python` and the full path to `sim/server.py`, then give the AI the skill file as instructions.
 
-## What's here
+## The code
 
 - `sim/`: simulator and MCP server
-- `dossier/`: the full design write-up. Start with the PDF.
-- `drawings/`: 17 assembly sheets and 85 part sheets
-- `reference/`: 3D model (GLB), STL parts, URDF and parts list
-- `source/`: the code that generates the robot
+- `source/`: generates the robot, its drawings and the design document
