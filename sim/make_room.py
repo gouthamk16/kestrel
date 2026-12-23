@@ -1,10 +1,10 @@
 """Turns the Poly Haven scans in ../vendor/polyhaven into meshes and textures for MuJoCo, plus an index that scene.py and photo.py read."""
-import json, os
+import glob, json, os
 from concurrent.futures import ThreadPoolExecutor
 import cv2
 import numpy as np
 from scipy.spatial.transform import Rotation
-import light
+import kitchen, light
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC, OUT = os.path.join(HERE, "..", "vendor", "polyhaven"), os.path.join(HERE, "assets", "scans")
 LAY = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]])      # glTF's y-up to z-up; applied twice, it also tips a scan onto its side
@@ -13,8 +13,9 @@ PARTS = {"apple": ("food_apple_01", None, .82, False, 2048), "lemon": ("lemon", 
          "croissant": ("croissant", None, 1, False, 2048), "spray_can": ("lubricant_spray", None, 1, False, 2048), "milk_can": ("russian_food_cans_01", "can_cond", 1.9, False, 2048), "fish_can": ("russian_food_cans_01", "can_fish", 1.9, False, 2048), "salt_box": ("russian_food_cans_01", "salt_box", 1.9, False, 2048),
          "bowl": ("wooden_bowl_02", None, 1, False, 2048), "table": ("wooden_table_02", None, 1, False, 2048), "board": ("wooden_cutting_board", None, 1, False, 2048), "spoon": ("wooden_spoon", None, 1, False, 1024), "tin": ("cleaner_tin_01", None, 1, False, 1024),
          "teapot": ("tea_set_01", "teapot", 1, False, 2048), "cup": ("tea_set_01", "cup_small_01", 1, False, 2048), "saucer": ("tea_set_01", "saucer_circular_03", 1, False, 2048), "cabinet": ("modern_wooden_cabinet", None, 1, False, 2048), "chair": ("dining_chair_02", None, 1, False, 1024), "plant": ("potted_plant_04", None, 1, False, 1024),
-         "clock": ("wall_clock", None, 1, False, 1024), "books": ("book_encyclopedia_set_01", None, 1, False, 1024), "lamp": ("modern_ceiling_lamp_01", None, 1, False, 1024), "shelves": ("steel_frame_shelves_01", None, .1, False, 1024), "carton": ("cardboard_box_01", None, 1, False, 1024)}
-SURFACES = {"floor": ("laminate_floor_02", 1.7, 2048), "wall": ("white_plaster_02", 1.0, 2048)}         # scan, metres per tile, texture size
+         "clock": ("wall_clock", None, 1, False, 1024), "books": ("book_encyclopedia_set_01", None, 1, False, 1024), "lamp": ("modern_ceiling_lamp_01", None, 1, False, 1024), "shelves": ("steel_frame_shelves_01", None, .1, False, 1024), "carton": ("cardboard_box_01", None, 1, False, 1024),
+         "stove": ("electric_stove", None, 1.047, False, 2048), "microwave": ("vintage_microwave", None, .456, False, 1024), "pot": ("pot_enamel_01", None, 1, False, 1024), "jug": ("jug_01", None, 1, False, 1024), "bananas": ("bananas", "bunch", 1, False, 1024), "cake": ("carrot_cake", None, 1, False, 1024), "cleaner": ("all_purpose_cleaner", None, .85, False, 1024), "tin_can": ("russian_food_cans_01", "can_fish", 1.55, False, 2048)}
+SURFACES = {"floor": ("laminate_floor_02", 1.7, 2048), "wall": ("white_plaster_02", 1.0, 2048), **{n: (n, t, 2048) for n, t in kitchen.TILE.items()}}         # scan, metres per tile, texture size
 SUN_SIDE = -40                                                                                          # degrees the panorama is turned so its windows match the room's
 
 
@@ -22,7 +23,7 @@ def convert_maps(files, size, metal):
     """Colour, normal and occlusion-roughness-metal maps as PNG. Returns {role: [png, original]}."""
     out = {}
     for role, src in files.items():
-        img = cv2.imread(src, cv2.IMREAD_COLOR); png = f"{os.path.splitext(os.path.basename(src))[0].replace('_4k', '')}{'' if metal else '_dull'}_{size}.png"
+        img = cv2.imread(src, cv2.IMREAD_COLOR); png = f"{os.path.splitext(os.path.basename(src))[0].replace('_4k', '').replace('_2k', '')}{'' if metal else '_dull'}_{size}.png"
         if role == "orm":
             if "_arm" not in src: img = np.stack([img[..., 0], img[..., 1], np.full(img.shape[:2], 255, np.uint8)], 2)      # roughness only: no occlusion map
             img[..., 0] = (img[..., 0]*metal).astype(np.uint8)
@@ -38,7 +39,7 @@ def write_obj(path, v, n, t, f):
 
 
 def convert(name):
-    scan, keep, scale, lay, size = PARTS[name]; d = os.path.join(SRC, scan); g = json.load(open(os.path.join(d, scan + "_4k.gltf"), encoding="utf-8")); blob = open(os.path.join(d, scan + ".bin"), "rb").read(); groups = {}
+    scan, keep, scale, lay, size = PARTS[name]; d = os.path.join(SRC, scan); g = json.load(open(glob.glob(os.path.join(d, scan + "_?k.gltf"))[0], encoding="utf-8")); blob = open(os.path.join(d, scan + ".bin"), "rb").read(); groups = {}
     def read(i):
         a = g["accessors"][i]; b = g["bufferViews"][a["bufferView"]]; w = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[a["type"]]; dt = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}[a["componentType"]]
         assert b.get("byteStride", w*np.dtype(dt).itemsize) == w*np.dtype(dt).itemsize; return np.frombuffer(blob, dt, a["count"]*w, b.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, w)
@@ -79,7 +80,8 @@ if __name__ == "__main__":
     from scene import ROOMS, WALLS
     os.makedirs(OUT, exist_ok=True)
     with ThreadPoolExecutor(8) as ex: parts = dict(ex.map(convert, PARTS))
-    surfaces = {n: convert_maps({r: os.path.join(SRC, s, f"{s}_{k}_4k.jpg") for r, k in (("rgb", "diff"), ("normal", "nor_gl"), ("orm", "arm"))}, z, 0) for n, (s, _, z) in SURFACES.items()}
+    find = lambda s, *kinds: next(f for k in kinds for f in glob.glob(os.path.join(SRC, s, "**", f"{s}_{k}_?k.jpg"), recursive=True))
+    surfaces = {n: convert_maps(dict(rgb=find(s, "diff"), normal=find(s, "nor_gl"), orm=find(s, "arm", "rough")), z, 0) for n, (s, _, z) in SURFACES.items()}
     paint(surfaces["wall"]["rgb"])
     x0, x1, y0, y1 = zip(*ROOMS.values()); box_obj("floor.obj", (min(x0), min(y0), -.05), (max(x1), max(y1), 0), SURFACES["floor"][1]); [box_obj(f"wall{i}.obj", a, b, SURFACES["wall"][1]) for i, (a, b) in enumerate(WALLS)]
     hdr = os.path.join(SRC, "wooden_lounge", "wooden_lounge_8k.hdr"); pano = cv2.resize(cv2.imread(hdr, cv2.IMREAD_UNCHANGED), (2048, 1024), interpolation=cv2.INTER_AREA)[..., ::-1]; lit = pano[pano.mean(2) < 20].mean(0); gain = (lit.mean()/lit)**.4      # part white balance: the wood-lined room is very yellow

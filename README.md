@@ -8,6 +8,8 @@ https://github.com/user-attachments/assets/68aa61b6-9c2e-4d87-b85e-0a18297256c2
 
 In the clip, Claude is driving and the insets show the head and wrist cameras. It sees only the robot's camera pictures and its own readings, chooses every move, and is never told where the objects are. All five objects ended up in the right place, in 169 tool calls and about 3 minutes of robot time. That is one run, not a success rate. [Full-quality clip](sim/media/kestrel_claude.mp4)
 
+**A longer job: cleaning up after dinner.** From one instruction, Claude bins the rubbish, puts the food in the cupboard and the cutlery in the drawer, sets the mug in the sink, then washes two plates and racks them. A plate counts as clean when the sponge has rubbed every mark: there is no water. It tried five layouts, and the robot's software was improved along the way. The last run finished everything in 27 minutes. Two others did all but the washing, leaving marks on the plates, and two failed after dropping something. Watch that last run, uncut: [5x speed, full quality](sim/media/kitchen_5x.mp4) (5 minutes) or [normal speed](sim/media/kitchen_full_run_small.mp4) (27 minutes)
+
 ## The robot
 
 | | |
@@ -32,8 +34,9 @@ Every part is modelled in code. No hardware has been built. The full design is h
 
 - **Physics:** [MuJoCo](https://mujoco.org), in 2 ms steps. The robot model is generated from the design, with its real masses, joint limits and motor limits.
 - **Control:** a 500 Hz controller turns each command into motor torques and never exceeds what the motors can give.
-- **Home:** two rooms joined by a doorway. Furniture, objects and surfaces are [Poly Haven](https://polyhaven.com) scans, with simple hidden shapes for contact.
+- **Home:** two rooms joined by a doorway. For cleaning up, the second room is a kitchen with doors and a drawer that open. Furniture, objects and surfaces are [Poly Haven](https://polyhaven.com) scans, with simple hidden shapes for contact.
 - **Pictures:** MuJoCo's Filament renderer, lit by a photographed room and a sun through the windows.
+- **Real time:** the world keeps moving while the AI thinks.
 - **Real-world flaws:** noisy depth, slightly misplaced cameras and wheels that drift. The sizes of these errors are assumed, not measured.
 - **Tasks:** [Gymnasium](https://gymnasium.farama.org) environments that lay out the objects at random and know when a task is done.
 
@@ -45,9 +48,10 @@ The MCP server offers what a real robot could:
 |---|---|
 | See | `look` takes a picture, `measure` gives the 3D position of a pixel |
 | Sense | `state` reads the joints, torques, hands and base, `locate` finds the robot on the house map |
-| Move | `drive_to`, `drive`, `move_hand`, `gripper`, `home`, `move_joints`, `apply_torque`, `set_mode` |
+| Move | `drive_to`, `drive`, `move_hand`, `swing_hand`, `gripper`, `home`, `move_joints`, `apply_torque`, `set_mode` |
+| Time | `wait` lets moves finish, `stop` ends them early |
 
-The robot knows the map of the rooms and furniture and refuses hand moves that would hit them. It knows nothing about the loose objects. `reset` starts a task: try `tidy`, `swap`, `fetch_apple` or `lemon_in_bowl`.
+The robot knows the map of the rooms and furniture and refuses hand moves that would hit them. It knows nothing about the loose objects. `reset` starts a task: try `clean_up`, `tidy`, `swap`, `fetch_apple` or `lemon_in_bowl`.
 
 ## Drive it with your AI
 

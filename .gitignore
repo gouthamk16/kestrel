@@ -3,3 +3,4 @@ __pycache__/
 vendor/
 sim/media/*standins*
 MUJOCO_LOG.TXT
+sim/media/kitchen_full_run.mp4

@@ -778,6 +778,232 @@
      }
     }
    ]
+  },
+  "stove": {
+   "size": [
+    0.5262167543470859,
+    0.6780593802630901,
+    0.8990559432506561
+   ],
+   "meshes": [
+    {
+     "obj": "stove_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "electric_stove_diff_2048.png",
+       "../vendor/polyhaven/electric_stove/textures/electric_stove_diff_2k.jpg"
+      ],
+      "orm": [
+       "electric_stove_arm_2048.png",
+       "../vendor/polyhaven/electric_stove/textures/electric_stove_arm_2k.jpg"
+      ],
+      "normal": [
+       "electric_stove_nor_gl_2048.png",
+       "../vendor/polyhaven/electric_stove/textures/electric_stove_nor_gl_2k.jpg"
+      ]
+     }
+    },
+    {
+     "obj": "stove_1.obj",
+     "glass": true,
+     "maps": {}
+    }
+   ]
+  },
+  "microwave": {
+   "size": [
+    0.4896122875213623,
+    0.3399732084274292,
+    0.23977672719955445
+   ],
+   "meshes": [
+    {
+     "obj": "microwave_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "vintage_microwave_diff_1024.png",
+       "../vendor/polyhaven/vintage_microwave/textures/vintage_microwave_diff_2k.jpg"
+      ],
+      "orm": [
+       "vintage_microwave_arm_1024.png",
+       "../vendor/polyhaven/vintage_microwave/textures/vintage_microwave_arm_2k.jpg"
+      ],
+      "normal": [
+       "vintage_microwave_nor_gl_1024.png",
+       "../vendor/polyhaven/vintage_microwave/textures/vintage_microwave_nor_gl_2k.jpg"
+      ]
+     }
+    },
+    {
+     "obj": "microwave_1.obj",
+     "glass": true,
+     "maps": {}
+    }
+   ]
+  },
+  "pot": {
+   "size": [
+    0.26293012499809265,
+    0.1804744154214859,
+    0.17826278507709503
+   ],
+   "meshes": [
+    {
+     "obj": "pot_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "pot_enamel_01_diff_1024.png",
+       "../vendor/polyhaven/pot_enamel_01/textures/pot_enamel_01_diff_2k.jpg"
+      ],
+      "orm": [
+       "pot_enamel_01_arm_1024.png",
+       "../vendor/polyhaven/pot_enamel_01/textures/pot_enamel_01_arm_2k.jpg"
+      ],
+      "normal": [
+       "pot_enamel_01_nor_gl_1024.png",
+       "../vendor/polyhaven/pot_enamel_01/textures/pot_enamel_01_nor_gl_2k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "jug": {
+   "size": [
+    0.2753216624259949,
+    0.1675262302160263,
+    0.21131345149478875
+   ],
+   "meshes": [
+    {
+     "obj": "jug_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "jug_01_diff_1024.png",
+       "../vendor/polyhaven/jug_01/textures/jug_01_diff_2k.jpg"
+      ],
+      "orm": [
+       "jug_01_arm_1024.png",
+       "../vendor/polyhaven/jug_01/textures/jug_01_arm_2k.jpg"
+      ],
+      "normal": [
+       "jug_01_nor_gl_1024.png",
+       "../vendor/polyhaven/jug_01/textures/jug_01_nor_gl_2k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "bananas": {
+   "size": [
+    0.13385160267353058,
+    0.22287295013666153,
+    0.17876547202467918
+   ],
+   "meshes": [
+    {
+     "obj": "bananas_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "bananas_diff_dull_1024.png",
+       "../vendor/polyhaven/bananas/textures/bananas_diff_2k.jpg"
+      ],
+      "orm": [
+       "bananas_arm_dull_1024.png",
+       "../vendor/polyhaven/bananas/textures/bananas_arm_2k.jpg"
+      ],
+      "normal": [
+       "bananas_nor_gl_dull_1024.png",
+       "../vendor/polyhaven/bananas/textures/bananas_nor_gl_2k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "cake": {
+   "size": [
+    0.22542137652635574,
+    0.22538353502750397,
+    0.09757296415045857
+   ],
+   "meshes": [
+    {
+     "obj": "cake_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "carrot_cake_diff_1024.png",
+       "../vendor/polyhaven/carrot_cake/textures/carrot_cake_diff_2k.jpg"
+      ],
+      "orm": [
+       "carrot_cake_arm_1024.png",
+       "../vendor/polyhaven/carrot_cake/textures/carrot_cake_arm_2k.jpg"
+      ],
+      "normal": [
+       "carrot_cake_nor_gl_1024.png",
+       "../vendor/polyhaven/carrot_cake/textures/carrot_cake_nor_gl_2k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "cleaner": {
+   "size": [
+    0.13329937420785426,
+    0.09979852251708507,
+    0.27177194651631
+   ],
+   "meshes": [
+    {
+     "obj": "cleaner_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "all_purpose_cleaner_diff_dull_1024.png",
+       "../vendor/polyhaven/all_purpose_cleaner/textures/all_purpose_cleaner_diff_2k.jpg"
+      ],
+      "orm": [
+       "all_purpose_cleaner_arm_dull_1024.png",
+       "../vendor/polyhaven/all_purpose_cleaner/textures/all_purpose_cleaner_arm_2k.jpg"
+      ],
+      "normal": [
+       "all_purpose_cleaner_nor_gl_dull_1024.png",
+       "../vendor/polyhaven/all_purpose_cleaner/textures/all_purpose_cleaner_nor_gl_2k.jpg"
+      ]
+     }
+    }
+   ]
+  },
+  "tin_can": {
+   "size": [
+    0.07161607407033443,
+    0.07161607407033443,
+    0.03137951148673892
+   ],
+   "meshes": [
+    {
+     "obj": "tin_can_0.obj",
+     "glass": false,
+     "maps": {
+      "rgb": [
+       "russian_food_cans_01_diff_2048.png",
+       "../vendor/polyhaven/russian_food_cans_01/textures/russian_food_cans_01_diff_4k.jpg"
+      ],
+      "orm": [
+       "russian_food_cans_01_arm_2048.png",
+       "../vendor/polyhaven/russian_food_cans_01/textures/russian_food_cans_01_arm_4k.jpg"
+      ],
+      "normal": [
+       "russian_food_cans_01_nor_gl_2048.png",
+       "../vendor/polyhaven/russian_food_cans_01/textures/russian_food_cans_01_nor_gl_4k.jpg"
+      ]
+     }
+    }
+   ]
   }
  },
  "surfaces": {
@@ -807,6 +1033,48 @@
    "orm": [
     "white_plaster_02_arm_dull_2048.png",
     "../vendor/polyhaven/white_plaster_02/white_plaster_02_arm_4k.jpg"
+   ]
+  },
+  "kitchen_wood": {
+   "rgb": [
+    "kitchen_wood_diff_dull_2048.png",
+    "../vendor/polyhaven/kitchen_wood/textures/kitchen_wood_diff_2k.jpg"
+   ],
+   "normal": [
+    "kitchen_wood_nor_gl_dull_2048.png",
+    "../vendor/polyhaven/kitchen_wood/textures/kitchen_wood_nor_gl_2k.jpg"
+   ],
+   "orm": [
+    "kitchen_wood_rough_dull_2048.png",
+    "../vendor/polyhaven/kitchen_wood/textures/kitchen_wood_rough_2k.jpg"
+   ]
+  },
+  "long_white_tiles": {
+   "rgb": [
+    "long_white_tiles_diff_dull_2048.png",
+    "../vendor/polyhaven/long_white_tiles/textures/long_white_tiles_diff_2k.jpg"
+   ],
+   "normal": [
+    "long_white_tiles_nor_gl_dull_2048.png",
+    "../vendor/polyhaven/long_white_tiles/textures/long_white_tiles_nor_gl_2k.jpg"
+   ],
+   "orm": [
+    "long_white_tiles_arm_dull_2048.png",
+    "../vendor/polyhaven/long_white_tiles/textures/long_white_tiles_arm_2k.jpg"
+   ]
+  },
+  "terrazzo_tiles": {
+   "rgb": [
+    "terrazzo_tiles_diff_dull_2048.png",
+    "../vendor/polyhaven/terrazzo_tiles/textures/terrazzo_tiles_diff_2k.jpg"
+   ],
+   "normal": [
+    "terrazzo_tiles_nor_gl_dull_2048.png",
+    "../vendor/polyhaven/terrazzo_tiles/textures/terrazzo_tiles_nor_gl_2k.jpg"
+   ],
+   "orm": [
+    "terrazzo_tiles_arm_dull_2048.png",
+    "../vendor/polyhaven/terrazzo_tiles/textures/terrazzo_tiles_arm_2k.jpg"
    ]
   }
  },

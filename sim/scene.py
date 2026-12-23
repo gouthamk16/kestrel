@@ -17,6 +17,10 @@ WALLS = [((_x1, _y0 - _t, 0), (_x1 + _t, _y1 + _t, 3)), ((_x0 - _t, _y0 - _t, 0)
 SURFACES = {"dining table": dict(pos=(.86, 0), top=.799, half=(.353, .567), heading=0), "bench": dict(pos=(-4.0, 1.84), top=.799, half=(.353, .567), heading=90), "sideboard": dict(pos=(-6.13, -.45), top=.680, half=(.26, 1.22), heading=180)}
 STAND = .507                                                    # how far short of a surface's near edge the base stands to work, m
 REACH = (.083, .303), .36
+PLACES = {n: f"middle ({f['pos'][0]}, {f['pos'][1]}), top {f['top']} high, {2*f['half'][0]:.2f} deep, {2*f['half'][1]:.2f} wide, work facing {f['heading']} deg" for n, f in SURFACES.items()}
+MID = (ROOMS["store"][1] + ROOMS["dining"][0])/2                   # x of the doorway
+SOLID, SEEN = dict(group=3, friction=[.5, .005, .0001]), dict(contype=0, conaffinity=0, mass=0, group=2)      # shapes that touch, and shapes that only show
+VIEWS = {"room": (MID, 9), "store": (-9, MID)}                 # cameras that watch the robot from outside, and the stretch of x each one covers
 OBJECTS = {"apple": (.18, .5), "lemon": (.22, .5), "lime": (.14, .5), "onion": (.18, .5), "baseball": (.145, .5), "croissant": (.07, .5), "spray_can": (.38, .4), "milk_can": (.45, .4)}      # mass kg, sliding friction
 # scan, x, y, z, turn in degrees, contact shape
 SCENERY = [("board", 1.06, .02, .799, 96, "hull"), ("croissant", 1.05, .10, .840, 60, "hull"), ("spoon", 1.09, -.06, .840, 80, None), ("teapot", 1.06, -.42, .799, 30, "hull"), ("saucer", 1.05, .42, .799, 0, "hull"), ("cup", 1.05, .42, .806, 130, "hull"),
@@ -45,6 +49,10 @@ def quat(R): w = np.zeros(4); mujoco.mju_mat2Quat(w, np.ravel(R)); return w
 
 def turn(a, b): w = np.zeros(4); mujoco.mju_mulQuat(w, np.array(a, float), np.array(b, float)); return w
 
+def aim(eye, at):
+    """Camera axes for looking from one point at another."""
+    z = np.subtract(eye, at); z = z/np.linalg.norm(z); x = np.cross((0, 0, 1), z); x = x/np.linalg.norm(x); return [*x, *np.cross(z, x)]
+
 def yaw(deg): a = np.radians(deg)/2; return [np.cos(a), 0, 0, np.sin(a)]
 
 
@@ -65,14 +73,14 @@ def add_scan(s, body, name, looks, contact="hull", pos=(0, 0, 0), quat=(1, 0, 0,
     """Scanned visual meshes on a body, with an invisible contact shape."""
     for part in index()["parts"][name]["meshes"]:
         n = part["obj"][:-4]
-        if looks and not part["glass"]: material(s, n, part["maps"]); body.add_geom(type=G.mjGEOM_MESH, meshname=mesh(s, n), material=n, contype=0, conaffinity=0, mass=0, group=2, pos=pos, quat=quat)
+        if looks and not part["glass"]: material(s, n, part["maps"]); body.add_geom(type=G.mjGEOM_MESH, meshname=mesh(s, n), material=n, **SEEN, pos=pos, quat=quat)
         if contact == "hull" and not part["glass"]: body.add_geom(type=G.mjGEOM_MESH, meshname=mesh(s, n), group=3, pos=pos, quat=quat, **phys)
     if contact == "box": z = size(name); body.add_geom(type=G.mjGEOM_BOX, size=z/2, pos=np.array(pos) + (0, 0, z[2]/2), quat=quat, group=3, **phys)
 
 
 def add_bowl(s, looks):
     """The scan is hollow but a contact hull is not, so contact uses a floor and a ring of slabs fitted to the scan's inner and outer walls."""
-    b = s.worldbody.add_body(name="bowl"); b.add_freejoint(name="bowl"); add_scan(s, b, "bowl", looks, None); rim, k = index()["parts"]["bowl"]["rim"], dict(friction=[.5, .005, .0001], group=3); height = .073; lo, slope = np.array([.046, .004]), (.0625 - .046)/(height - .004); tilt = np.arctan(slope)/2
+    b = s.worldbody.add_body(name="bowl"); b.add_freejoint(name="bowl"); add_scan(s, b, "bowl", looks, None); rim, k = index()["parts"]["bowl"]["rim"], SOLID; height = .073; lo, slope = np.array([.046, .004]), (.0625 - .046)/(height - .004); tilt = np.arctan(slope)/2
     b.add_geom(type=G.mjGEOM_CYLINDER, size=[.044, .007, 0], pos=[0, 0, .007], mass=.08, **k)
     for i, top in enumerate(rim):
         a = 2*np.pi*i/len(rim); run = np.array([slope, 1])*(top - .004); mid = lo + run/2
@@ -84,7 +92,7 @@ def add_room(s, looks):
     for lo, hi in WALLS: w.add_geom(type=G.mjGEOM_BOX, size=(np.array(hi) - lo)/2, pos=(np.array(hi) + lo)/2, group=3)
     if not looks: return
     white = s.add_material(name="paint", rgba=[.86, .85, .82, 1], roughness=.45, metallic=0).name; put = lambda lo, hi, **k: w.add_geom(type=G.mjGEOM_BOX, size=(np.array(hi) - lo)/2, pos=(np.array(hi) + lo)/2, contype=0, conaffinity=0, group=2, **k)
-    for n, maps in index()["surfaces"].items(): material(s, n, maps)
+    for n in ("floor", "wall"): material(s, n, index()["surfaces"][n])
     for n in ("floor", *(f"wall{i}" for i in range(len(WALLS)))): w.add_geom(type=G.mjGEOM_MESH, meshname=mesh(s, n), material=n.rstrip("0123456789"), contype=0, conaffinity=0, group=2)
     for x0, x1, y0, y1 in ROOMS.values():      # skirting, broken at the doorway
         for lo, hi in (((x0, y1 - .014), (x1, y1)), ((x0, y0), (x1, y0 + .014)), *(((x, a), (x + .014, b)) for x in (x0, x1 - .014) for a, b in (((y0, DOOR[0]), (DOOR[1], y1)) if x + .007 > _m[0] - .02 and x < _m[1] + .02 else ((y0, y1),)))): put((*lo, 0), (*hi, .09), material=white)
@@ -103,18 +111,33 @@ def light_room(s):
     s.add_text(name="filament.shadows.type", data="pcss"); s.add_text(name="filament.cg.tone_mapping", data="filmic")
 
 
-def build(objects, looks=True):
-    """The whole scene. looks=False leaves out everything that only cameras need, which loads faster and behaves identically."""
+def shell(looks=True):
+    """The robot in the empty rooms. looks=False leaves out everything that only cameras need, which loads faster and behaves identically."""
     s = mujoco.MjSpec.from_file(os.path.join(HERE, "assets", "kestrel.xml")); s.meshdir = os.path.join(HERE, "assets", "robot"); s.texturedir = os.path.join(HERE, "assets"); w = s.worldbody
     s.visual.quality.shadowsize = 4096
     s.stat.extent, s.visual.map.znear, s.visual.map.zfar = 5, .001, 10      # cameras see from 5 mm to 50 m, so a held object stays visible to the wrist
     add_room(s, looks)
     if looks: light_room(s)
-    for n in ("dining table", "bench"):
-        f = SURFACES[n]; (hx, hy), top = f["half"], f["top"]; t = w.add_body(name=n, pos=[*f["pos"], 0], quat=yaw(f["heading"])); add_scan(s, t, "table", looks, None, quat=yaw(90)); k = dict(type=G.mjGEOM_BOX, group=3, friction=[.5, .005, .0001])
-        t.add_geom(size=[hx, hy, .013], pos=[0, 0, top - .013], **k); t.add_geom(size=[.271, .486, .021], pos=[0, 0, top - .047], **k)
-        for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)): t.add_geom(size=[.027, .027, .387], pos=[sx*.271, sy*.486, .387], **k)
-    for i, (n, px, py, pz, turn, contact) in enumerate(SCENERY):
-        if n not in objects: add_scan(s, w.add_body(name=f"{n}_scenery{i}", pos=[px, py, pz], quat=yaw(turn)), n, looks, contact)
-    for o in objects: mass, mu = OBJECTS[o]; b = w.add_body(name=o); b.add_freejoint(name=o); add_scan(s, b, o, looks, "hull", pos=(0, 0, -size(o)[2]/2), mass=mass, friction=[mu, .01, .002], condim=6)
-    add_bowl(s, looks); w.add_camera(name="room", pos=[2.35, -1.75, 1.75], xyaxes=[.66, .75, 0, -.27, .24, .93], fovy=48); return s
+    w.add_camera(name="room", pos=[2.35, -1.75, 1.75], xyaxes=[.66, .75, 0, -.27, .24, .93], fovy=48); w.add_camera(name="store", pos=[-2.4, -1.75, 1.9], xyaxes=aim((-2.4, -1.75, 1.9), (-4.5, 1.2, .85)), fovy=52); return s
+
+
+def table(s, name, looks):
+    f = SURFACES[name]; (hx, hy), top = f["half"], f["top"]; t = s.worldbody.add_body(name=name, pos=[*f["pos"], 0], quat=yaw(f["heading"])); add_scan(s, t, "table", looks, None, quat=yaw(90)); k = dict(type=G.mjGEOM_BOX, **SOLID)
+    t.add_geom(size=[hx, hy, .013], pos=[0, 0, top - .013], **k); t.add_geom(size=[.271, .486, .021], pos=[0, 0, top - .047], **k)
+    for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)): t.add_geom(size=[.027, .027, .387], pos=[sx*.271, sy*.486, .387], **k)
+
+
+def furnish(s, scenery, objects, looks):
+    for i, (n, px, py, pz, turn, contact) in enumerate(scenery):
+        if n not in objects: add_scan(s, s.worldbody.add_body(name=f"{n}_scenery{i}", pos=[px, py, pz], quat=yaw(turn)), n, looks, contact)
+
+
+def add_object(s, name, looks, mass, mu):
+    b = s.worldbody.add_body(name=name); b.add_freejoint(name=name); add_scan(s, b, name, looks, "hull", pos=(0, 0, -size(name)[2]/2), mass=mass, friction=[mu, .01, .002], condim=6)
+
+
+def build(objects, looks=True):
+    """Dining room and store room."""
+    s = shell(looks); [table(s, n, looks) for n in ("dining table", "bench")]; furnish(s, SCENERY, objects, looks)
+    for o in objects: add_object(s, o, looks, *OBJECTS[o])
+    add_bowl(s, looks); return s

@@ -41,8 +41,13 @@ class Kestrel:
     # ---- commands ----
     def joints(self, values):
         """{joint name: target}, rad or m."""
-        for n, v in values.items():
-            i = BODY.index(n); self.goal[i] = np.clip(v, self.lo[i] + (.05 if i < 14 else 0), self.hi[i] - (.05 if i < 14 else 0))
+        self.goal = self.within(values)
+
+    def within(self, values):
+        """The present targets with some changed, kept inside the joint limits."""
+        q = self.goal.copy()
+        for n, v in values.items(): i = BODY.index(n); q[i] = np.clip(v, self.lo[i] + (.05 if i < 14 else 0), self.hi[i] - (.05 if i < 14 else 0))
+        return q
 
     def solve(self, side, pos, R, near=None):
         """Arm joints for a hand pose in the carriage frame, or None if it is out of reach. Picks the solution closest to `near`."""
@@ -108,6 +113,11 @@ class Kestrel:
 
     def gravity(self): g = self.d.qfrc_bias[self.v] - self.d.qfrc_gravcomp[self.v]; g[14] -= self.spring; return g
 
+    def load(self, side):
+        """Force on a hand in world axes, N, felt as motor torque beyond what gravity and the arm's own motion explain."""
+        i = 7*SIDES.index(side); j = np.zeros((6, self.m.nv)); mujoco.mj_jacSite(self.m, self.d, j[:3], j[3:], self.m.site(f"tcp_{side[0].upper()}").id); own = self.gravity() + self.M[self.v] @ self.d.qacc
+        return np.linalg.lstsq(j[:, self.v[i:i+7]].T, own[i:i+7] - self.tau[i:i+7], rcond=None)[0][:3]
+
     # ---- 500 Hz loop ----
     def _track(self, dt):
         vmax = self.vmax; amax = vmax*8
@@ -119,7 +129,7 @@ class Kestrel:
         mujoco.mj_fullM(self.m, self.d, self.M); return self.M[np.ix_(self.v, self.v)] @ acc + self.gravity()
 
     def _grip(self):
-        a, v = self.d.qpos[self.jq].mean(1), self.d.qvel[self.jv].mean(1); return np.clip(5000*(self.open/2 - a), -self.grip, self.grip) - 220*v
+        a, v = self.d.qpos[self.jq].mean(1), self.d.qvel[self.jv].mean(1); e = self.open/2 - a; return np.clip(np.where(e < 0, self.grip/.001, 5000)*e, -self.grip, self.grip) - 220*v      # full force from 1 mm away, or thin things are barely held
 
     def _wheels(self, dt):
         """Powered casters: rolling moves the steer axis along the wheel, steering moves it sideways by the trail."""
