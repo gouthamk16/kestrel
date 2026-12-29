@@ -318,6 +318,19 @@ def instances():
     return placed
 
 
+# Frames that do not move against the link they are fixed to.
+JOINED = {
+    **{f"mount{corner}": "base" for corner in range(4)},
+    "shoulder_L": "carriage",
+    "shoulder_R": "carriage",
+}
+
+
+def link_of(frame):
+    """The moving link that a frame belongs to."""
+    return JOINED.get(frame, frame)
+
+
 def is_repeat(instance):
     """Whether this copy is on the mirrored arm or on a repeated caster module."""
     return instance.frame.endswith("_R") or instance.frame[-1] in "123"

@@ -526,7 +526,7 @@
                           <site name="tcp_L" pos="0 0 -0.17" size=".004" group="4" />
                           <body name="jawL_L" pos="0 0 0" quat="1 0 0 0">
                             <joint name="left_jaw_a" axis="0 1 0" type="slide" range="0 0.045" armature="5" frictionloss="1.4" />
-                            <inertial mass="0.159732" pos="0.00206388 0.0112955 -0.130222" fullinertia="7.5548e-05 9.13956e-05 9.17275e-05 6.6527e-06 -4.12629e-06 1.23535e-06" />
+                            <inertial mass="0.159179" pos="0.00207106 0.0113575 -0.130126" fullinertia="7.48663e-05 9.08844e-05 9.15518e-05 6.67313e-06 -4.09444e-06 1.51042e-06" />
                             <geom class="visual" type="mesh" mesh="jawL_L_steel" material="robot_steel" />
                             <geom class="visual" type="mesh" mesh="jawL_L_alu" material="robot_alu" />
                             <geom class="visual" type="mesh" mesh="jawL_L_dark" material="robot_dark" />
@@ -539,7 +539,7 @@
                           </body>
                           <body name="jawR_L" pos="0 0 0" quat="1 0 0 0">
                             <joint name="left_jaw_b" axis="0 -1 0" type="slide" range="0 0.045" armature="5" frictionloss="1.4" />
-                            <inertial mass="0.159732" pos="-0.00206388 -0.0112955 -0.130222" fullinertia="7.5548e-05 9.13956e-05 9.17275e-05 6.6527e-06 4.12629e-06 -1.23535e-06" />
+                            <inertial mass="0.159179" pos="-0.00207106 -0.0113575 -0.130126" fullinertia="7.48663e-05 9.08844e-05 9.15518e-05 6.67313e-06 4.09444e-06 -1.51042e-06" />
                             <geom class="visual" type="mesh" mesh="jawR_L_steel" material="robot_steel" />
                             <geom class="visual" type="mesh" mesh="jawR_L_alu" material="robot_alu" />
                             <geom class="visual" type="mesh" mesh="jawR_L_dark" material="robot_dark" />
@@ -661,7 +661,7 @@
                           <site name="tcp_R" pos="0 0 -0.17" size=".004" group="4" />
                           <body name="jawL_R" pos="0 0 0" quat="1 0 0 0">
                             <joint name="right_jaw_a" axis="0 -1 0" type="slide" range="0 0.045" armature="5" frictionloss="1.4" />
-                            <inertial mass="0.159732" pos="0.00206388 -0.0112955 -0.130222" fullinertia="7.5548e-05 9.13956e-05 9.17275e-05 -6.6527e-06 -4.12629e-06 -1.23535e-06" />
+                            <inertial mass="0.159179" pos="0.00207106 -0.0113575 -0.130126" fullinertia="7.48663e-05 9.08844e-05 9.15518e-05 -6.67313e-06 -4.09444e-06 -1.51042e-06" />
                             <geom class="visual" type="mesh" mesh="jawL_R_steel" material="robot_steel" />
                             <geom class="visual" type="mesh" mesh="jawL_R_alu" material="robot_alu" />
                             <geom class="visual" type="mesh" mesh="jawL_R_dark" material="robot_dark" />
@@ -674,7 +674,7 @@
                           </body>
                           <body name="jawR_R" pos="0 0 0" quat="1 0 0 0">
                             <joint name="right_jaw_b" axis="0 1 0" type="slide" range="0 0.045" armature="5" frictionloss="1.4" />
-                            <inertial mass="0.159732" pos="-0.00206388 0.0112955 -0.130222" fullinertia="7.5548e-05 9.13956e-05 9.17275e-05 -6.6527e-06 4.12629e-06 1.23535e-06" />
+                            <inertial mass="0.159179" pos="-0.00207106 0.0113575 -0.130126" fullinertia="7.48663e-05 9.08844e-05 9.15518e-05 -6.67313e-06 4.09444e-06 1.51042e-06" />
                             <geom class="visual" type="mesh" mesh="jawR_R_steel" material="robot_steel" />
                             <geom class="visual" type="mesh" mesh="jawR_R_alu" material="robot_alu" />
                             <geom class="visual" type="mesh" mesh="jawR_R_dark" material="robot_dark" />

@@ -270,18 +270,6 @@ def write_part(part_id):
     return part_id, volume(solid), mesh_volume
 
 
-# Frames that do not move against the link they are fixed to.
-JOINED = {
-    **{f"mount{corner}": "base" for corner in range(4)},
-    "shoulder_L": "carriage",
-    "shoulder_R": "carriage",
-}
-
-
-def link_of(frame):
-    return JOINED.get(frame, frame)
-
-
 def write_link(link, folder, skipped):
     """One moving link as a STEP assembly, every part placed where it stands with all joints at zero.
 
@@ -293,7 +281,7 @@ def write_link(link, folder, skipped):
     count = 0
     for instance in build.instances():
         part = instance.part
-        if link_of(instance.frame) != link or part.id.startswith(skipped):
+        if build.link_of(instance.frame) != link or part.id.startswith(skipped):
             continue
 
         if (part.id, False) not in solids:
@@ -320,7 +308,7 @@ def write_link(link, folder, skipped):
 def write_links(folder, skipped=("W-", "CH-")):
     """Every link, without its cables, for a CAD assembly with working joints."""
     os.makedirs(folder, exist_ok=True)
-    links = list(dict.fromkeys(link_of(instance.frame) for instance in build.instances()))
+    links = list(dict.fromkeys(build.link_of(instance.frame) for instance in build.instances()))
     count = len(links)
     with ProcessPoolExecutor(WORKERS) as pool:
         return list(pool.map(write_link, links, [folder] * count, [tuple(skipped)] * count))

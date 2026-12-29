@@ -372,7 +372,14 @@ CROSS_BOLT_LENGTH = 160  # mm, through the column foot, with a nut
 
 
 def stack_on(thread, clear):
-    """Every clear hole that a screw in this thread passes, through one part after another."""
+    """Every clear hole that a screw in this thread passes, through one part after another.
+
+    Only a motor holds a part of another link. Without that rule the pads of a closed gripper,
+    which line up, would share their screws.
+    """
+    if thread.part_id not in components.MOTORS:
+        link = build.link_of(thread.frame)
+        clear = [hole for hole in clear if build.link_of(hole.frame) == link]
     stack, frontier = [], [thread]
     while frontier:
         following = [
