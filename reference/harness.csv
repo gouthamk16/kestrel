@@ -1,0 +1,21 @@
+circuit,from,to,conductors,fuse,connector,route,route length mm,cut length mm
+P1 battery,battery,main switch,2 x 8 AWG silicone,100 A at the battery,XT90,BAT,104,250
+P2 bus,main switch,"contactor, fuse block",2 x 8 AWG silicone,-,M8 ring lugs,MAIN > BUS,173,300
+P3 left arm,fuse block,left J1 to J4 motors,2 x 14 AWG silicone,25 A,"XT30PB, one T-splice per motor",RING_R > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM,4311,4650
+P4 right arm,fuse block,right J1 to J4 motors,2 x 14 AWG silicone,25 A,"XT30PB, one T-splice per motor",RING_R > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM,4311,4650
+P5 left hand,left J4 splice,"left J5 to J7 motors, gripper",2 x 18 AWG silicone,on P3,XT30PB,j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > GRIP,1222,1400
+P6 right hand,right J4 splice,"right J5 to J7 motors, gripper",2 x 18 AWG silicone,on P4,XT30PB,j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > GRIP,1222,1400
+P7 lift,fuse block,lift motor,2 x 14 AWG silicone,25 A,XT30PB,RING_R > TO_WAIST > waist > COLUMN > LIFT_MOTOR,2038,2250
+P8 waist,fuse block,waist motor,2 x 14 AWG silicone,25 A,XT30PB,WAIST_MOTOR,142,250
+P9 head,P3 at the beam,pan and tilt motors,2 x 20 AWG silicone,5 A inline,XT30PB,HEAD > head_pan > PAN,486,650
+P10-13 wheel corners,fuse block,"steer and drive motor, each corner",2 x 16 AWG silicone,"10 A each, the slip ring's limit",XT30PB,RING_L > TO_SLIP > DRIVE_MOTOR,840,1000
+P14 24 V,DC-DC,"computer, lidar, contactor coil",2 x 16 AWG,10 A,computer: its own Microfit plug,DCDC > RING_R > THOR,681,850
+"CAN 0, 1 left arm",controller,J1 to J4; J5 to J7 and gripper,2 twisted pairs 24 AWG,-,GH1.25 2-pin; 120 ohm at both ends,RT_CAN > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM > j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > GRIP,5071,5450
+"CAN 2, 3 right arm",controller,J1 to J4; J5 to J7 and gripper,2 twisted pairs 24 AWG,-,GH1.25 2-pin; 120 ohm at both ends,RT_CAN > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM > j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > GRIP,5071,5450
+CAN 4 body,controller,"waist, lift, pan, tilt",1 twisted pair 24 AWG,-,GH1.25 2-pin; 120 ohm at both ends,RT_CAN > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > HEAD > head_pan > PAN,2725,3000
+"CAN 5, 6 wheels",controller,front corners; rear corners,2 twisted pairs 24 AWG,-,through each slip ring,RT_CAN > RING_R > TO_SLIP > DRIVE_MOTOR,1019,1200
+USB cameras,computer,powered USB 3 hub in the shoulder beam,1 active USB 3 cable,-,USB-C,THOR > RING_R > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE,2773,3050
+USB head,hub,head camera D455,USB 3 passive,-,"USB-C, screw lock",HEAD > head_pan > PAN > head_tilt > HEAD_CAMERA,633,800
+USB hands,hub,"wrist camera D405, each arm","USB 3 passive, high-flex",-,"USB-C, screw lock",CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM > j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > HAND_CAMERA,2901,3150
+ETH lidar,computer,lidar,"Cat 5e, 4 cores, and 24 V",2 A,M12,THOR > RING_L > LIDAR,634,800
+S1 emergency stop,DC-DC,"stop button, contactor coil",2 x 22 AWG,2 A,"screw terminals, two contacts in series",ESTOP,79,200

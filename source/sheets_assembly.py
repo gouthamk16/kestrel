@@ -22,7 +22,7 @@ def bodies(keep, q=None, root=None, move=None):
     W = b.pose(q); out = []
     R0, t0 = W[root] if root else (np.eye(3), np.zeros(3))
     for i in b.instances():
-        if not keep(i[0].id, i[1]): continue
+        if not keep(i[0].id, i[1]) or move and i[0].mat == "CABLE": continue       # exploded views leave cables out
         if i[0].id not in MESH: MESH[i[0].id] = b.load(i[0].id)
         V, T = MESH[i[0].id]; V = b.placed(V, W, i); T = T[:, ::-1] if i[4] else T
         V = (V - t0) @ R0
@@ -44,6 +44,7 @@ def show(ax, S, view, box, cap, clip=None, label=True, k_=None, col=None, px=Non
             big = max(L, key=lambda p: abs(np.sum(p[:-1, 0]*p[1:, 1] - p[1:, 0]*p[:-1, 1]))); a = abs(np.sum(big[:-1, 0]*big[1:, 1] - big[1:, 0]*big[:-1, 1]))
             j = np.argmax(np.hypot(*np.diff(np.vstack([big, big[:1]]), axis=0).T)); m = (big[j] + big[(j+1) % len(big)])/2
             if label and (names[i] not in pts or a > pts[names[i]][0]): pts[names[i]] = (a, m*k_ + at)
+    pts = {n: p for n, p in pts.items() if not n.startswith(("W-", "CH-"))}        # cables are listed in reference/harness.csv
     if label: balloons(ax, pts, col or (x - 6, x + w + 6, y + 2, y + h - 2), fs)
     if cap: ax.text(x + w/2, y - 4, cap, fontsize=6, ha="center", weight="bold", color=INK)
     return at, k_
@@ -71,7 +72,7 @@ def a01():
     dim(ax, P("+Y", x, 0), P("+Y", x, rb.Z_LOW + 260), (7, 0), f"shoulder {rb.Z_LOW + 260} ({rb.Z_LOW} to {rb.Z_LOW + rb.TRAVEL})"); dim(ax, P("+Y", x, 0), P("+Y", x, 296), (13, 0), "deck 296")
     lo, hi, _ = m["+Z"]; dim(ax, P("+Z", -325, -325), P("+Z", -325, 325), (-7, 0), "base 650"); 
     mass = json.load(open("../analysis/perf_system.json"))["mass"]; eye = b.pose({"lift": rb.TRAVEL})["tilt"][1][2]
-    ax.text(318, 262, f"Overall height {m['-Y'][1][1]:.0f} mm to the column cap.\nHead camera centre is {eye - rb.Z_LOW - rb.TRAVEL:.0f} mm above the shoulder line,\nso it reaches {eye:.0f} mm with the lift fully up.\nMass by calculation {mass:.1f} kg, fasteners and wiring not included.\nZ = 0 is the floor. X is forward, Y is the robot's left.", fontsize=6.4, va="top", color=INK, linespacing=1.5)
+    ax.text(318, 262, f"Overall height {m['-Y'][1][1]:.0f} mm to the column cap.\nHead camera centre is {eye - rb.Z_LOW - rb.TRAVEL:.0f} mm above the shoulder line,\nso it reaches {eye:.0f} mm with the lift fully up.\nMass by calculation {mass:.1f} kg, fasteners not included.\nZ = 0 is the floor. X is forward, Y is the robot's left.", fontsize=6.4, va="top", color=INK, linespacing=1.5)
     return save(fig, "A01")
 
 
@@ -218,11 +219,11 @@ def a11():
 
 
 def a12():
-    fig, ax = sheet("Base layout", "A12", "Four powered casters, steer axes at (\u00b1205, \u00b1205), trail 30 mm")
-    n = lambda p, f: f == "base" or f[:5] in ("mount", "steer", "wheel"); lid = lambda p, f: n(p, f) and p not in ("BS-04", "SN-MID360", "EL-ESTOP")
-    at, s = show(ax, Scene(bodies(lid, {}, "base")), "+Z", (62, 140, 128, 128), "lid removed, from +Z (front is to the right)", fs=5.6); show(ax, Scene(bodies(n, {}, "base")), "-Z", (270, 140, 128*.9, 128), "underside, from -Z", label=False)
-    dim(ax, at + np.array([-205, -262])*s, at + np.array([205, -262])*s, (0, .01), "410 between steer axes")
-    show(ax, Scene(bodies(n, {}, "base")), "+X", (40, 30, 110, 78), "front", label=False); show(ax, Scene(bodies(lambda p, f: n(p, f) and p not in ("BS-03", "BS-04", "SN-MID360", "EL-ESTOP"), {}, "base")), iso(1, -1, .7), (225, 24, 130, 100), "skirt and lid removed", fs=5.6)
+    fig, ax = sheet("Base layout", "A12", "Open deck, four powered casters, steer axes at (\u00b1205, \u00b1205), trail 30 mm")
+    n = lambda p, f: f == "base" or f[:5] in ("mount", "steer", "wheel"); lid = lambda p, f: n(p, f) and p not in ("EL-THOR", "EL-CLIP", "BS-05", "SN-MID360", "EL-ESTOP", "CM-13")
+    at, s = show(ax, Scene(bodies(lid, {}, "base")), "+Z", (62, 140, 128, 128), "computer, stands and belt guards removed, from +Z (front is to the right)", fs=5.6); show(ax, Scene(bodies(n, {}, "base")), "-Z", (270, 140, 128*.9, 128), "underside, from -Z", label=False)
+    dim(ax, at + np.array([-205, 330])*s, at + np.array([205, 330])*s, (0, 5), "410 between steer axes")
+    show(ax, Scene(bodies(n, {}, "base")), "+X", (40, 30, 110, 78), "front", label=False); show(ax, Scene(bodies(n, {}, "base")), iso(1, -1, .7), (225, 24, 130, 100), "all parts", fs=5.6)
     return save(fig, "A12")
 
 
@@ -231,8 +232,8 @@ def a13():
     S = Scene(bodies(c, {}, "steer0")); at, s = show(ax, S, "-Y", (66, 24, 80, 245), None, label=False, px=5)
     dim(ax, at + np.array([-30, 0])*s, at + np.array([0, 0])*s, (0, -5), "trail 30"); dim(ax, at + np.array([-105, 0])*s, at + np.array([-105, 283.5])*s, (-8, 0), "283.5"); ax.text(106, 14, "from -Y", fontsize=6, weight="bold", ha="center")
     show(ax, S, "+X", (182, 24, 62, 245), "section at x = 0, from +X", clip=0, fs=5.6, col=(176, 250, 24, 268))
-    dz = {"CM-06": -60, "CM-05": -60, "RS06": 0, "CM-01": 0, "CM-02": 60, "EL-SLIP": 110, "CM-07": 160, "BR-RB5013": 190, "CM-03": 250, "RS02": 330, "CM-04": 390}
-    show(ax, Scene(bodies(c, {}, "steer0", lambda p, f: (0, 90 if p == "CM-06" else 40 if p == "CM-05" else 0, dz[p] if p not in ("CM-05", "CM-06") else 0))), iso(1, 1.2, .4), (308, 24, 58, 245), "exploded", fs=5.6)
+    dz = {"CM-06": -60, "CM-05": -60, "RS06": 0, "CM-01": 40, "CM-10": 0, "CM-11": 0, "CM-12": -60, "BR-6902": 0, "CM-02": 90, "CM-07": 140, "BR-RB5013": 170, "CM-03": 220, "CM-04": 220, "RS02": 260, "CM-08": 300, "CM-09": 300, "BL-STEER": 340, "CM-14": 340, "CM-13": 400, "EL-SLIP": 450}
+    show(ax, Scene(bodies(c, {}, "steer0", lambda p, f: (0, {"CM-06": 90, "CM-05": 40, "CM-12": 130, "BR-6902": 170, "CM-11": 200, "RS06": -40, "CM-10": -90}.get(p, 0), dz.get(p, 0) if p not in ("CM-05", "CM-06", "CM-12") else 0))), iso(1, 1.2, .4), (308, 24, 58, 245), "exploded", fs=5.6)
     return save(fig, "A13")
 
 
@@ -285,14 +286,14 @@ def a17():
     def bx(x, y, w, h, t, c="#eef3f7", fs=6.4): ax.add_patch(plt.Rectangle((x, y), w, h, fc=c, ec=INK, lw=.7, zorder=3)); ax.text(x + w/2, y + h/2, t, fontsize=fs, ha="center", va="center", zorder=4, linespacing=1.4)
     ln = lambda pts, c=DIM, lw=1: ax.plot(*zip(*pts), color=c, lw=lw, zorder=2)
     bx(14, 225, 52, 34, "Battery\n13S 48 V nom., 30 Ah\n54.6 V max, 100 A fuse", "#fbe3cc"); bx(80, 225, 50, 34, "E-stop loop + contactor\npre-charge\nbrake resistor clamp 56 V", "#fbe3cc"); bx(144, 225, 50, 34, "48 V distribution\n1 x 25 A fuse per arm,\nlift, waist; 4 x 15 A base", "#fbe3cc")
-    ln([(66, 242), (80, 242)], RED, 2); ln([(130, 242), (144, 242)], RED, 2); bx(144, 185, 50, 24, "DC-DC, always on\n19 V 200 W, 12 V 60 W", "#fbe3cc"); ln([(73, 242), (73, 197), (144, 197)], RED, 1.2)
+    ln([(66, 242), (80, 242)], RED, 2); ln([(130, 242), (144, 242)], RED, 2); bx(144, 185, 50, 24, "DC-DC, always on\n24 V 240 W", "#fbe3cc"); ln([(73, 242), (73, 197), (144, 197)], RED, 1.2)
     bx(14, 120, 70, 50, "Jetson AGX Thor\npolicy, vision, planning\n10 to 50 Hz actions out", "#dcebdc", 7); bx(110, 120, 78, 50, "Real-time controller\n500 Hz loop, 7 x CAN 1 Mbit/s\ninterpolation, limits, collision, tipping,\nwatchdog 50 ms", "#dcebdc", 6.6)
     ln([(84, 145), (110, 145)], "#1e8449", 2); ax.text(97, 148, "Ethernet", fontsize=5.6, ha="center"); ln([(169, 185), (169, 177), (49, 177), (49, 170)], RED, 1); ln([(149, 177), (149, 170)], RED, 1)
     bx(14, 70, 70, 34, "D455 head, 2 x D405 wrist: USB 3\nMid-360 lidar: Ethernet", "#eee8f5"); ln([(49, 104), (49, 120)], "#6c3483", 1.5); bx(110, 70, 78, 34, "IMU on chassis, 1 kHz\nE-stop, lift end switches, brake outputs", "#eee8f5"); ln([(149, 104), (149, 120)], "#6c3483", 1.5)
     buses = [("CAN 0", "left J1 RS04, J2 RS04, J3 RS03, J4 RS06"), ("CAN 1", "left J5 RS02, J6 RS02, J7 RS02, grip RS05"), ("CAN 2", "right J1 RS04, J2 RS04, J3 RS03, J4 RS06"), ("CAN 3", "right J5 RS02, J6 RS02, J7 RS02, grip RS05"),
              ("CAN 4", "waist RS04, lift RS06, pan RS05, tilt RS05"), ("CAN 5", "front casters: 2 drive RS06, 2 steer RS02"), ("CAN 6", "rear casters: 2 drive RS06, 2 steer RS02")]
     for i, (n, t) in enumerate(buses): y = 235 - i*28; bx(262, y, 140, 18, f"{n}:  {t}", "#e3eef8", 6.8); ln([(188, 145), (225, 145), (225, y + 9), (262, y + 9)]); ln([(194, 242), (244, 242), (244, y + 5), (262, y + 5)], RED, .7)
-    ax.text(14, 52, "Bus load: 4 nodes x (command + reply) x 500 Hz x about 0.15 ms per extended frame = 60 %.\nEach drive closes its own torque, damping and stiffness loop, so a late frame holds the last safe set-point, and the watchdog then damps to a stop.\nArm harness: 48 V pair 14 AWG to the elbow and 18 AWG to the hand, CAN twisted pair, USB 3. Service loops sit at J1, J3 and J5; those joints are limited, so no arm slip rings are needed.\nEach steer axis turns without limit through a slip ring (EL-SLIP). Harness, connectors and cable clips are not modelled.", fontsize=6.6, va="top", linespacing=1.7)
+    ax.text(14, 52, "Bus load: 4 nodes x (command + reply) x 500 Hz x about 0.15 ms per extended frame = 60 %.\nEach drive closes its own torque, damping and stiffness loop, so a late frame holds the last safe set-point, and the watchdog then damps to a stop.\nArm harness: 48 V pair 14 AWG to the elbow and 18 AWG to the hand, CAN twisted pair, USB 3. Service loops sit at J1, J3 and J5; those joints are limited, so no arm slip rings are needed.\nEach steer axis turns without limit through a slip ring (EL-SLIP). Cable routes, lengths, gauges, fuses and connectors are in reference/harness.csv.", fontsize=6.6, va="top", linespacing=1.7)
     return save(fig, "A17")
 
 

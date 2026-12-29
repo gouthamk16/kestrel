@@ -51,7 +51,7 @@
     "burst":  {"tcp_mps": 12.0, "base_mps": 0.0, "lift_mps": 0.0, "who": "test rig only, no payload, single arm"},
     "rule": "only a person at the robot can raise the mode; no policy or language model call can"
   },
-  "controller_guards": ["joint, speed, torque and belt caps", "self-collision distance from the capsule model", "tipping: base acceleration at most 2.3 / 1.9 / 1.7 m/s2 at lift 0 / 0.26 / 0.52 m", "motor RMS over 10 s below rated torque", "clamp and report, never silently drop"],
+  "controller_guards": ["joint, speed, torque and belt caps", "self-collision distance from the capsule model", "tipping: base acceleration at most 2.2 / 1.8 / 1.6 m/s2 at lift 0 / 0.26 / 0.52 m", "motor RMS over 10 s below rated torque", "clamp and report, never silently drop"],
   "llm_tools": [
     {"name": "get_state", "description": "Pose, held objects, mode, battery and any fault.", "input_schema": {"type": "object", "properties": {}}},
     {"name": "find_object", "description": "Look for an object and return ids with poses and confidence.", "input_schema": {"type": "object", "properties": {"text": {"type": "string"}, "region": {"type": "string"}}, "required": ["text"]}},

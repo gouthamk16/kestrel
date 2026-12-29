@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 AX = {"x": (1, 2, 0), "y": (0, 2, 1), "z": (0, 1, 2)}   # indices of u, v, w
 DENS = {"AL7075": 2.81e-6, "AL6061": 2.70e-6, "STEEL": 7.85e-6, "PA12-CF": 1.10e-6, "TPU": 1.20e-6,
-        "PU": 1.20e-6, "ABS": 1.05e-6, "RUBBER": 1.30e-6}
+        "PU": 1.20e-6, "ABS": 1.05e-6, "RUBBER": 1.30e-6, "PC": 1.20e-6, "CABLE": 2.6e-6}
 
 
 @dataclass
@@ -56,6 +56,11 @@ def box(x, y, z, label, **k):
     return Op("box", "z", (x, y, z), z[0], z[1], label, **k)
 
 
+def tube(path, r, label, **k):
+    """A round cable of radius r along a smooth curve through path, a list of (x, y, z)."""
+    return Op("tube", "z", (tuple(tuple(float(c) for c in p) for p in path), r), 0, 0, label, **k)
+
+
 def cut(op):
     op.cut = True
     return op
@@ -100,7 +105,7 @@ def euler(d):
 
 def aim(out, cable):
     """XYZ Euler angles that point a motor's +Z along out and its +X, the cable side, along cable."""
-    z, x = np.array(out, float), np.array(cable, float); R = np.column_stack([x, np.cross(z, x), z])
+    z, x = np.array(out, float), np.array(cable, float); x = x/np.linalg.norm(x); R = np.column_stack([x, np.cross(z, x), z])
     if abs(R[2,0]) > .9999: a, c = math.atan2(-R[1,2], R[1,1]), 0.0
     else: a, c = math.atan2(R[2,1], R[2,2]), math.atan2(R[1,0], R[0,0])
     e = tuple(round(math.degrees(v), 6) + 0.0 for v in (a, -math.asin(max(-1, min(1, R[2,0]))), c)); assert np.allclose(euler(e), R, atol=1e-6)
@@ -113,6 +118,53 @@ def centres(op):
     if op.n == 1 and not op.bc: return [(u, v)]
     return [(u + op.bc*math.cos(math.radians(a)), v + op.bc*math.sin(math.radians(a)))
             for a in op.at or [op.a0 + 360*i/op.n for i in range(op.n)]]
+
+
+BEND = 3.0             # least bend radius of a bundle along its centre line, in bundle radii
+
+
+def bends(C):
+    """Bend radius at every inner point of a polyline."""
+    a, b, c = C[:-2], C[1:-1], C[2:]; n = lambda v: np.linalg.norm(v, axis=1)
+    return n(b - a)*n(c - b)*n(c - a)/np.maximum(2*n(np.cross(b - a, c - a)), 1e-9)
+
+
+def curve(path, step=4.0, bend=0.0):
+    """Points about step mm apart on a smooth curve through path. Corners tighter than the bend radius are relaxed, as a real cable would."""
+    C = _spline(path, step)
+    if not bend: return C
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; t = np.linspace(0, s[-1], max(4, int(s[-1]/step) + 1))
+    C = np.column_stack([np.interp(t, s, C[:, i]) for i in range(3)])
+    for _ in range(3000):
+        tight = bends(C) < bend
+        if not tight.any(): break
+        pull = np.convolve(tight, [1, 1, 1, 1, 1], "same") > 0; mid = (C[:-2] + C[2:])/2; C[1:-1] += .5*pull[:, None]*(mid - C[1:-1])
+    return C
+
+
+def _spline(path, step):
+    """Centripetal Catmull-Rom curve."""
+    P = np.array(path, float); P = np.vstack([2*P[0] - P[1], P, 2*P[-1] - P[-2]]); out = [P[1]]
+    for a, b, c, d in zip(P, P[1:], P[2:], P[3:]):
+        n = max(2, int(np.ceil(np.linalg.norm(c - b)/step))); ta, tb, tc = (max(np.linalg.norm(q - p), 1e-9)**.5 for p, q in ((a, b), (b, c), (c, d)))
+        m1 = tb*((b - a)/ta - (c - a)/(ta + tb) + (c - b)/tb); m2 = tb*((c - b)/tb - (d - b)/(tb + tc) + (d - c)/tc)      # centripetal form: no loops or overshoot
+        for t in np.arange(1, n + 1)/n:
+            out.append((2*t**3 - 3*t*t + 1)*b + (t**3 - 2*t*t + t)*m1 + (3*t*t - 2*t**3)*c + (t**3 - t*t)*m2)
+    return np.array(out)
+
+
+def sweep_mesh(path, r, sides=10):
+    """Closed tube mesh around a curve: vertices and triangles."""
+    C = curve(path, bend=BEND*r); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]
+    u = np.cross(T[0], [0, 0, 1.] if abs(T[0][2]) < .9 else [1., 0, 0]); V = []; a = 2*np.pi*np.arange(sides)/sides
+    for c, t in zip(C, T):
+        u = u - t*(u @ t); u /= np.linalg.norm(u); V.append(c + r*(np.cos(a)[:, None]*u + np.sin(a)[:, None]*np.cross(t, u)))
+    n = len(C); V = np.vstack([*V, C[0], C[-1]]); F = []
+    for i in range(n - 1):
+        for k in range(sides):
+            p, q = i*sides + k, i*sides + (k + 1) % sides; F += [(p, q, q + sides), (p, q + sides, p + sides)]
+    for k in range(sides): F += [(n*sides, (k + 1) % sides, k), (n*sides + 1, (n - 1)*sides + k, (n - 1)*sides + (k + 1) % sides)]
+    return V, np.array(F)
 
 
 def forma(part):
@@ -141,6 +193,7 @@ def forma(part):
 
 def describe(op):
     """Plain-language dimensions for the build table."""
+    if op.kind == "tube": return f"Cable D{2*op.data[1]:g} through " + " ".join("(%g, %g, %g)" % p for p in op.data[0])
     f = lambda v: f"{v:.2f}".rstrip("0").rstrip(".").replace("-0", "0") if abs(v) < 5e-3 else f"{v:.2f}".rstrip("0").rstrip(".")
     u, v = {"x": "yz", "y": "xz", "z": "xy"}[op.axis]
     span = f"{op.axis} {f(op.lo)} to {f(op.hi)}"

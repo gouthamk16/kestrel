@@ -7,7 +7,7 @@ from draw import *
 from dsl import AX, centres, describe
 
 OUT = os.path.join("..", "drawings", "parts")
-MAT = {"AL7075": "7075-T6", "AL6061": "6061-T6", "STEEL": "42CrMo4", "PA12-CF": "PA12-CF (MJF)", "TPU": "TPU 85A", "PU": "PU 90A", "ABS": "ABS 4 mm", "BUY": "bought in"}
+MAT = {"AL7075": "7075-T6", "AL6061": "6061-T6", "STEEL": "42CrMo4", "PA12-CF": "PA12-CF (MJF)", "TPU": "TPU 85A", "PU": "PU 90A", "ABS": "ABS 4 mm", "PC": "Polycarbonate", "BUY": "bought in"}
 
 
 def coords(p, a):
@@ -126,7 +126,7 @@ def one(pid):
 
 
 if __name__ == "__main__":
-    ids = sys.argv[1:] or list(rb.PARTS)
+    ids = sys.argv[1:] or [i for i, p in rb.PARTS.items() if p.ops[0].kind != "tube"]        # cables, clips and the chain have no sheets
     with ProcessPoolExecutor(12) as ex:
         small = [r for r in ex.map(one, ids) if r[1] < 5]
     print(len(ids), "sheets; small text:", small)

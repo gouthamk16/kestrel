@@ -7,12 +7,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import build as b, robot as rb, performance as pf
 from draw import COL
 from export import limits, shaded, quat
+from cables import capsules
 
 OUT = "assets"
 s = lambda v: " ".join(f"{x:.6g}" for x in np.ravel(v))
 wxyz = lambda R: s(np.roll(quat(R), 1))
-FINISH = dict(alu=(.95, .38), dark=(.75, .45), steel=(1, .28), shell=(0, .42), rubber=(0, .85), motor=(.6, .42), accent=(0, .5), red=(0, .35))   # metallic, roughness
-NO_HULL = ("BL-", "BR-", "EL-", "RL-", "SP-", "BS-", "CM-", "GR-06", "GR-07", "TS-01", "TS-02", "TS-13", "TS-14", "SN-MID360")   # flexible, enclosed or given as exact boxes
+FINISH = dict(alu=(.95, .38), dark=(.75, .45), steel=(1, .28), shell=(0, .42), rubber=(0, .85), motor=(.6, .42), accent=(0, .5), red=(0, .35), clear=(0, .1), cable=(0, .6), loop=(0, .6), chain=(0, .7))   # metallic, roughness
+NO_HULL = ("W-", "CH-", "TS-15", "BL-", "BR-", "EL-", "RL-", "SP-", "BS-", "CM-", "GR-06", "GR-07", "TS-01", "TS-02", "TS-13", "TS-14", "SN-MID360")   # flexible, enclosed or given as exact boxes
 AXES = {"steer": "RS02", "drive": "RS06", "waist": "RS04", "head": "RS05"}
 FRICTION = .01      # ASSUMED Coulomb loss, share of motor peak torque
 
@@ -21,6 +22,7 @@ def visuals(mesh):
     """One OBJ per link and colour, in metres and in the link frame."""
     acc = {}
     for p, f, R, t, mir in b.instances():
+        if p.id.startswith(("W-LOOP", "CH-")): continue          # drawn as moving capsules, see cables.py
         P, N, I = shaded(mesh[p.id]["V"], mesh[p.id]["T"]); P, N = P @ R.T + t, N @ R.T; I = I.reshape(-1, 3)
         if mir: P, N, I = P @ b.M, N @ b.M, I[:, ::-1]
         acc.setdefault((f, p.color), []).append((P/1000, N, I))
@@ -93,7 +95,7 @@ def main():
                         pad=dict(group="3", mass="0", friction="1 .01 .0002", condim="4", priority="1", solref=".006 1"), wheel=dict(group="3", mass="0", friction=".8 .004 .0002", condim="4", priority="1")).items():
         ET.SubElement(ET.SubElement(D, "default", {"class": name}), "geom", k)
     A = ET.SubElement(root, "asset")
-    for c, v in COL.items(): m, r = FINISH[c]; ET.SubElement(A, "material", name=f"robot_{c}", rgba=s((*v, 1)), metallic=s(m), roughness=s(r))
+    for c, v in COL.items(): m, r = FINISH[c]; ET.SubElement(A, "material", name=f"robot_{c}", rgba=s((*v, .35 if c == "clear" else 1)), metallic=s(m), roughness=s(r))
     for f, c in vis: ET.SubElement(A, "mesh", name=f"{f}_{c}", file=f"{f}_{c}.obj", inertia="shell")
     body = {None: ET.SubElement(root, "worldbody")}
     for f, (par, org, e, typ, ax, jn) in b.FR.items():
@@ -106,6 +108,8 @@ def main():
         for n, (pid, V) in enumerate(hull.get(f, [])):
             ET.SubElement(A, "mesh", name=f"hull_{f}_{pid}_{n}", vertex=s(V), maxhullvert="32"); geom(B, class_="collision", type="mesh", mesh=f"hull_{f}_{pid}_{n}")
         fixed_shapes(f, B); eyes(f, B)
+    for name, r, half, colour in capsules():
+        B = ET.SubElement(body[None], "body", name=name, mocap="true", pos="0 0 -1"); geom(B, class_="visual", type="capsule", size=(r, half), material=f"robot_{colour}")
     C = ET.SubElement(root, "contact"); F = list(b.FR)
     for i, a in enumerate(F):
         for c in F[i+1:]:

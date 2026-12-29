@@ -16,18 +16,23 @@ In the clip, Claude is driving and the insets show the head and wrist cameras. I
 |---|---|
 | Arms | two, 7 joints each, 760 mm reach, 90 mm grippers |
 | Body | lift, waist, pan-tilt head |
-| Base | four powered casters: drives and turns in any direction |
+| Base | open deck on four powered casters: drives and turns in any direction, every motor in view |
+| Wiring | 20 circuits with routes, lengths, gauges, fuses and connectors |
 | Motors | 28, off-the-shelf RobStride units |
 | Cameras | one on the head, one on each wrist, all with depth |
 | Mass | about 90 kg |
-| Payload per arm | 1.5 kg at full reach, 3 kg at 0.64 m (calculated) |
-| Hand speed | 10.3 m/s (calculated) |
+| Payload per arm | 1.5 kg at full reach, 3 kg at 0.62 m (calculated) |
+| Hand speed | 10.2 m/s (calculated) |
 
-Every part is modelled in code. No hardware has been built. The full design is here:
+Every part is modelled in code. No hardware has been built. Four devices are still reserved spaces with no product chosen: the motor controller, fuse block, brake chopper and main switch. The full design is here:
+
+![Kestrel](reference/preview.png)
 
 - **[Design document](dossier/KESTREL-dossier.pdf):** how the robot works, with motor choices, torques and speeds
 - **[Assembly drawings](drawings/KESTREL-assembly.pdf):** 17 sheets
-- **[Part drawings](drawings/KESTREL-parts.pdf):** 85 sheets, one for each part
+- **[Part drawings](drawings/KESTREL-parts.pdf):** 106 sheets, one for each part
+- **[Exact CAD](reference/step/parts):** a STEP file for each made part, for the machine shop
+- **[Cable cutting list](reference/harness.csv)**
 - **[Parts list](reference/parts.csv)**, **[3D model](reference/KESTREL.glb)**, **[STL files](reference/stl)** and **[URDF](reference/kestrel.urdf)**
 
 ## The simulation

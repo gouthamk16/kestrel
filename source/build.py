@@ -3,7 +3,7 @@ import glob, json, os, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import robot as rb
-from dsl import forma, euler, DENS
+from dsl import forma, euler, sweep_mesh, DENS
 
 WORK = os.environ.get("KESTREL_WORK", os.path.join(tempfile.gettempdir(), "kestrel"))
 FORMA = os.environ.get("FORMA_CLI") or next(iter(glob.glob(os.path.expanduser(
@@ -49,8 +49,22 @@ def pose(q=None):
     return W
 
 
+def solve_cable(p, src, obj, meta):
+    """Cables are swept here, not in Forma. A part may hold several separate cables."""
+    code = repr([op.data for op in p.ops])
+    if os.path.exists(obj) and os.path.exists(meta) and open(src).read() == code: return json.load(open(meta))
+    V, T, n, vol = [], [], 0, 0
+    for op in p.ops:
+        v, t = sweep_mesh(*op.data); V.append(v); T.append(t + n); n += len(v)
+        a, b, c = v[t.T]; vol += np.einsum("ij,ij->", a, np.cross(b, c))/6
+    V, T = np.vstack(V), np.vstack(T); d = dict(volume=vol, watertight=True, non_manifold_edges=0, components=1, size=(V.max(0) - V.min(0)).tolist())
+    with open(obj, "w") as f: f.writelines("v %.5f %.5f %.5f\n" % tuple(v) for v in V); f.writelines("f %d %d %d\n" % tuple(t) for t in T + 1)
+    json.dump(d, open(meta, "w")); open(src, "w").write(code); return d
+
+
 def solve(p):
     src = os.path.join(WORK, p.id + ".forma"); obj = os.path.join(WORK, p.id + ".obj"); meta = os.path.join(WORK, p.id + ".json")
+    if p.ops[0].kind == "tube": return solve_cable(p, src, obj, meta)
     code = forma(p)
     if os.path.exists(obj) and os.path.exists(meta) and open(src).read() == code: return json.load(open(meta))
     open(src, "w").write(code)

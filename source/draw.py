@@ -10,7 +10,7 @@ from matplotlib.patches import PathPatch
 plt.rcParams.update({"font.family": "Arial", "pdf.fonttype": 42, "hatch.linewidth": .35})
 INK, HID, DIM, RED = "#15202b", "#9fb0bd", "#0b5fa5", "#c0392b"
 COL = dict(alu=(.80,.83,.86), dark=(.36,.41,.47), steel=(.68,.70,.73), shell=(.93,.92,.88), rubber=(.27,.28,.30),
-           motor=(.22,.25,.30), accent=(.95,.55,.16), red=(.84,.18,.15))
+           motor=(.22,.25,.30), accent=(.95,.55,.16), clear=(.78,.88,.93), cable=(.10,.10,.12), loop=(.13,.42,.72), chain=(.20,.20,.22), red=(.84,.18,.15))
 # name: (screen right, screen up, towards viewer, caption)
 VIEW = {"-Y": ((1,0,0),(0,0,1),(0,-1,0), "from -Y  (Numpad 1)"), "+Y": ((-1,0,0),(0,0,1),(0,1,0), "from +Y  (Ctrl+Numpad 1)"),
         "+X": ((0,1,0),(0,0,1),(1,0,0), "from +X  (Numpad 3)"), "-X": ((0,-1,0),(0,0,1),(-1,0,0), "from -X  (Ctrl+Numpad 3)"),

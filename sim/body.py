@@ -44,7 +44,7 @@ class Body:
     """Knows the house map and the robot's own readings. It never reads where the objects are, nor where the base really is."""
     def __init__(self, env, seed=0):
         self.env, self.k, self.m = env, env.robot, env.m; self.rng = np.random.default_rng(seed); self.sim = mujoco.MjData(env.m); m = self.m
-        self.mine = m.body_rootid == m.body_rootid[self.k.base]; self.fixed = m.body_weldid == 0; self.floor = m.geom("floor").id; self.focal = {c: CAMERAS[c][0]/2/np.tan(np.radians(m.camera(c).fovy[0]/2)) for c in RANGE}
+        self.mine = m.body_rootid == m.body_rootid[self.k.base]; self.mine[self.k.cables.bodies] = True; self.fixed = m.body_weldid == 0; self.floor = m.geom("floor").id; self.focal = {c: CAMERAS[c][0]/2/np.tan(np.radians(m.camera(c).fovy[0]/2)) for c in RANGE}
         self.mount = {c: (self.rng.normal(0, .002, 3), kin.rot("x", self.rng.normal(0, .0035)) @ kin.rot("y", self.rng.normal(0, .0035))) for c in RANGE}      # ASSUMED: cameras sit 2 mm and 0.2 deg off the drawing
         for j, n in enumerate(env.bodies): self.sim.joint(n).qpos = j, 0, -5, 1, 0, 0, 0
         for n, v in env.aside.items(): self.sim.joint(n).qpos = v
@@ -124,7 +124,7 @@ class Body:
         """The base pose from which the head's depth images fit the house map best, or None."""
         T, N, D, S = [], [], [], []
         for n, s in enumerate(shots): v, u = np.nonzero(s["depth"]); i = self.rng.choice(len(v), min(350, len(v)), False); t, R = s["at"]; T.append(t); N.append(np.full(len(i), n)); D.append(self.rays("head", v[i], u[i]) @ R.T); S.append(s["depth"][v[i], u[i]])
-        T = np.stack(T); N, D, S = map(np.concatenate, (N, D, S)); start = self.k.pose(); self.imagine(); lens = self.m.camera("head").bodyid[0]; door = np.r_[self.m.geom_group == 1, False]
+        T = np.stack(T); N, D, S = map(np.concatenate, (N, D, S)); start = self.k.pose(); self.imagine(); self.k.cables.place(self.sim); lens = self.m.camera("head").bodyid[0]; door = np.r_[self.m.geom_group == 1, False]
         def shoot(p, on, groups):
             o, R = self.frame(p); d, g = np.empty(len(on)), np.empty(len(on), np.int32); W = D[on] @ R.T
             for n, c in enumerate(T @ R.T + o): j = np.flatnonzero(N[on] == n); a, b = np.empty(len(j)), np.empty(len(j), np.int32); mujoco.mj_multiRay(self.m, self.sim, c, W[j].ravel(), groups, 1, lens, b, a, None, len(j), 20.0); d[j], g[j] = a, b
@@ -133,12 +133,12 @@ class Body:
             r, g = shoot(p, np.arange(len(S)), VISIBLE); at_door = door[g]; on = np.flatnonzero(at_door)      # a door may be shut or open: take whichever fits
             if len(on): r2, g2 = shoot(p, on, HOUSE); better = np.abs(r2) < np.abs(r[on]); r[on[better]], g[on[better]] = r2[better], g2[better]
             return r, g, at_door
-        g = cast(start)[1]; own = (g >= 0) & self.mine[self.m.geom_bodyid[g]]; N, D, S = N[~own], D[~own], S[~own]; self.sim.qpos[2] = -50; mujoco.mj_kinematics(self.m, self.sim)      # drop the pixels that show its own arms, then leave only the house to hit
+        g = cast(start)[1]; own = (g >= 0) & self.mine[self.m.geom_bodyid[g]]; N, D, S = N[~own], D[~own], S[~own]; self.sim.qpos[2] = -50; mujoco.mj_kinematics(self.m, self.sim); self.k.cables.place(self.sim)      # drop the pixels that show its own arms, then leave only the house to hit
         trust = len(S)*np.diag((.0002, .0002, .0004)); best = 0, None      # where the images leave a direction open, keep to the wheels
         for shift in ((0, 0, 0), (0, .15, 0), (0, -.15, 0), (.15, 0, 0), (-.15, 0, 0)):      # the wheels may have slipped further than one fit can pull back
             pose = settle(cast, start + shift, S, trust); r, g, at_door = cast(pose); good = (g >= 0) & (np.abs(r) < .03); fit = good.sum()/max((good | ~at_door).sum(), .3*len(S)); move = pose - start
             if fit > best[0] and np.hypot(*move[:2]) < .3 and abs(move[2]) < .2: best = fit, pose
-            if best[0] > .94: break      # wrong places have scored up to .92
+            if best[0] > .98: break      # wrong places have scored up to .978, right ones .984 and more
         return best[1] if best[0] >= .7 else None
 
     # ---- moving ----

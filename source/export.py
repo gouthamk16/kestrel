@@ -105,5 +105,8 @@ def urdf(mesh, path):
 if __name__ == "__main__":
     mesh = b.build(); os.makedirs(f"{OUT}/stl", exist_ok=True)
     glb(mesh, f"{OUT}/KESTREL.glb"); urdf(mesh, f"{OUT}/kestrel.urdf")
-    for pid, m in mesh.items(): stl(m["V"], m["T"], f"{OUT}/stl/{pid}.stl")
+    for f in os.listdir(f"{OUT}/stl"):                                      # parts that no longer exist
+        if f[:-4] not in rb.PARTS or rb.PARTS[f[:-4]].ops[0].kind == "tube": os.remove(f"{OUT}/stl/{f}")
+    for pid, m in mesh.items():
+        if rb.PARTS[pid].ops[0].kind != "tube": stl(m["V"], m["T"], f"{OUT}/stl/{pid}.stl")
     print({f: os.path.getsize(f"{OUT}/{f}") for f in ("KESTREL.glb", "kestrel.urdf")}, len(os.listdir(f"{OUT}/stl")), "STL parts", len(os.listdir(f"{OUT}/urdf_meshes")), "URDF meshes")

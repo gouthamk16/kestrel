@@ -1,20 +1,76 @@
 {
- "pairs_tested": 228,
+ "pairs_tested": 429,
  "overlaps": [
-  {
-   "a": "TS-04",
-   "a_link": "torso",
-   "b": "TS-10",
-   "b_link": "torso",
-   "mm3": 198.8,
-   "intended": true
-  },
   {
    "a": "UA-05",
    "a_link": "arm4_L",
    "b": "BL-425-25",
    "b_link": "arm3_L",
    "mm3": 62.8,
+   "intended": true
+  },
+  {
+   "a": "CM-08",
+   "a_link": "steer2",
+   "b": "BL-STEER",
+   "b_link": "mount2",
+   "mm3": 33.8,
+   "intended": true
+  },
+  {
+   "a": "CM-08",
+   "a_link": "steer1",
+   "b": "BL-STEER",
+   "b_link": "mount1",
+   "mm3": 33.8,
+   "intended": true
+  },
+  {
+   "a": "CM-08",
+   "a_link": "steer0",
+   "b": "BL-STEER",
+   "b_link": "mount0",
+   "mm3": 33.8,
+   "intended": true
+  },
+  {
+   "a": "CM-08",
+   "a_link": "steer3",
+   "b": "BL-STEER",
+   "b_link": "mount3",
+   "mm3": 33.8,
+   "intended": true
+  },
+  {
+   "a": "CM-09",
+   "a_link": "mount2",
+   "b": "BL-STEER",
+   "b_link": "mount2",
+   "mm3": 33.8,
+   "intended": true
+  },
+  {
+   "a": "CM-09",
+   "a_link": "mount3",
+   "b": "BL-STEER",
+   "b_link": "mount3",
+   "mm3": 33.8,
+   "intended": true
+  },
+  {
+   "a": "CM-09",
+   "a_link": "mount1",
+   "b": "BL-STEER",
+   "b_link": "mount1",
+   "mm3": 33.8,
+   "intended": true
+  },
+  {
+   "a": "CM-09",
+   "a_link": "mount0",
+   "b": "BL-STEER",
+   "b_link": "mount0",
+   "mm3": 33.8,
    "intended": true
   },
   {
