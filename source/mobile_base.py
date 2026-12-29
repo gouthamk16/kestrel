@@ -1085,7 +1085,8 @@ def add_left_panel_devices():
         [box((-71.5, 71.5), (-PANEL_BACK, -PANEL_BACK + 35), (84, 116), "143 x 32 x 35")],
         0.20,
         "steel",
-        note="On the inside of the right panel. Every return wire ends here; it is not joined to the frame.",
+        note="On the inside of the right panel. Every return wire ends here; it is not joined to the frame. "
+        "Fit its cover.",
     )
 
 
@@ -1139,7 +1140,8 @@ def add_power_switching():
         ],
         0.01,
         "accent",
-        note="For the packs' own 54.6 V charger. Wired to the charge leads of both packs.",
+        note="For the packs' own 54.6 V charger. Wired to the charge leads of both packs, "
+        "so buy the female one, XT60E-F: no live pin is then in reach.",
     )
     buy(
         "EL-PRERES",
@@ -1159,7 +1161,7 @@ def add_power_switching():
         ],
         0.30,
         "alu",
-        note="Takes the heat of long braking off the chopper. Gets hot.",
+        note="Takes the heat of long braking off the chopper. Gets hot: put a mesh cover over it.",
     )
     buy(
         "EL-WSTOP",
