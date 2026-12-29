@@ -86,6 +86,9 @@ def make_primitive(kind, size):
     elif kind == "cylinder":
         bpy.ops.mesh.primitive_cylinder_add(vertices=96)
         scale = (size[0], size[0], size[1])
+    elif kind == "capsule":
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48)
+        scale = (size[0], size[0], size[0])
     elif kind == "plane":
         bpy.ops.mesh.primitive_plane_add()
         scale = (size[0], size[1], 1)
@@ -98,7 +101,10 @@ def make_primitive(kind, size):
     mesh = added.data
     mesh.transform(Matrix.Diagonal((*scale, 1)))
     bpy.data.objects.remove(added)
-    if kind == "ellipsoid":
+    if kind == "capsule":  # pull the two halves of the sphere apart
+        for vertex in mesh.vertices:
+            vertex.co.z += size[1] if vertex.co.z >= 0 else -size[1]
+    if kind in ("ellipsoid", "capsule"):
         shade_smooth(mesh)
     return mesh
 
