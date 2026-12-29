@@ -2,9 +2,9 @@
 <robot name="kestrel">
   <link name="base">
     <inertial>
-      <origin xyz="-0.0325646 0.00457662 0.185419" rpy="0 0 0" />
-      <mass value="29.2656" />
-      <inertia ixx="0.598142" ixy="-0.0128264" ixz="-0.0480781" iyy="0.699631" iyz="-0.00943266" izz="1.08136" />
+      <origin xyz="-0.0318665 0.00447851 0.180862" rpy="0 0 0" />
+      <mass value="29.9067" />
+      <inertia ixx="0.658182" ixy="-0.0127329" ixz="-0.0437352" iyy="0.759456" iyz="-0.010043" izz="1.15548" />
     </inertial>
     <visual>
       <geometry>

@@ -14,7 +14,7 @@ UNDER = DECK - 12                 # its underside; 12 mm keeps rocking stiff, se
 SHELF = DECK + 4                  # top of the electronics shelves
 CENTRES = 100                     # steer motor to steer axis: 5MGT-400 belt on two 40T pulleys
 STEER_OUT = 254                   # output face of the steer motor
-BUMPER = 325                      # half the footprint
+BUMPER = 330                      # half the footprint
 D = CENTRES/math.sqrt(2)
 TURNS = (0, -90, 90, 180)         # each corner is the (+x, +y) corner turned about z
 
@@ -105,16 +105,16 @@ def add(rb):
         *[cut(box((254, 284), sorted((sy*30, sy*42)), (228, 286), "cable window")) for sy in (1, -1)],
         cut(cyl("z", 270, 0, 12, 285, 300, "cable hole")),
     ], more=[("base", (0, 0, 0), (0, 0, 180))], color="alu", make="bent sheet", sec="y", note="Front one carries the lidar, rear one the emergency stop. Drill the top to the device's own hole pattern.")
-    ring = lambda r: [(sx*265, sy*265, r) for sx, sy in four]
+    ring = lambda r: [(sx*270, sy*270, r) for sx, sy in four]
     clip = [((0, s*80, 0), (0, 0, t)) for t in (0, 180) for s in (1, -1)] + [((s*60, 0, 0), (0, 0, t)) for t in (90, 270) for s in (1, -1)]
     part("BS-06", "Bumper rail", "AL6061", "base", [
-        plate("z", ring(60), 108, 128, "outer line, 650 square, R60"), cut(plate("z", ring(50), 100, 140, "inner line, 10 wall")),
-        *[cut(cyl(a, s*w, 118, 2.75, lo, hi, "bracket bolt, M5 clear")) for a, w in (("x", 80), ("y", 60)) for s in (1, -1) for lo, hi in ((310, 330), (-330, -310))],
-    ], color="accent", make="20 x 10 flat bar, two halves, joined behind the brackets", sec="y", note="Keeps feet, cables and furniture off the open wheels.")
+        plate("z", ring(60), 40, 60, "outer line, 660 square, R60"), cut(plate("z", ring(50), 30, 70, "inner line, 10 wall")),
+        *[cut(cyl(a, s*w, 50, 2.75, lo, hi, "bracket bolt, M5 clear")) for a, w in (("x", 80), ("y", 60)) for s in (1, -1) for lo, hi in ((315, 335), (-335, -315))],
+    ], color="accent", make="20 x 10 flat bar, two halves, joined behind the brackets", sec="y", note="40 mm above the floor, so a shoe meets the rail before it can reach a wheel.")
     part("BS-07", "Bumper bracket", "AL6061", "base", [
-        box((310, 315), (-15, 15), (108, 208), "drop leg"), box((276, 315), (-15, 15), (203, 208), "top flange"),
+        box((312, 320), (-15, 15), (40, 208), "drop leg"), box((276, 320), (-15, 15), (200, 208), "top flange"),
         *[cut(cyl("z", 291, y, 2.75, 195, 212, "shelf bolt from below, M5 clear")) for y in (8, -8)],
-        cut(cyl("x", 0, 118, 2.1, 305, 320, "bumper rail, M5 tapped")),
+        cut(cyl("x", 0, 50, 2.1, 305, 325, "bumper rail, M5 tapped")),
     ], loc=clip[0][0], rot=clip[0][1], more=[("base", *c) for c in clip[1:]], color="dark", make="bent sheet", sec="y")
 
     # ───────────── wheel modules: turning parts ─────────────

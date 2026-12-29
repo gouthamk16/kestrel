@@ -50,7 +50,7 @@ def geom(body, **k): return ET.SubElement(body, "geom", {a.rstrip("_"): v if isi
 
 
 def fixed_shapes(f, body):
-    if f == "base": geom(body, class_="collision", type="box", size=(.325, .325, .126), pos=(0, 0, .168))
+    if f == "base": geom(body, class_="collision", type="box", size=(.33, .33, .126), pos=(0, 0, .168))
     if f.startswith("wheel"): geom(body, class_="wheel", type="ellipsoid", size=(.075, .025, .075))      # rounded contact, so a steering wheel can pivot
     if f.startswith("jaw"):
         y = (1 if f[3] == "L" else -1)*(1 if f[-1] == "L" else -1)

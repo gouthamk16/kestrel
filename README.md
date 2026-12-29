@@ -24,7 +24,7 @@ In the clip, Claude is driving and the insets show the head and wrist cameras. I
 | Payload per arm | 1.5 kg at full reach, 3 kg at 0.62 m (calculated) |
 | Hand speed | 10.2 m/s (calculated) |
 
-Every part is modelled in code. No hardware has been built. Four devices are still reserved spaces with no product chosen: the motor controller, fuse block, brake chopper and main switch. The full design is here:
+Every part is modelled in code. No hardware has been built. Five devices are still reserved spaces with no product chosen: the motor controller, fuse block, brake chopper, main switch and IMU. The lift needs a holding brake that is not in the design yet. The full design is here:
 
 ![Kestrel](reference/preview.png)
 

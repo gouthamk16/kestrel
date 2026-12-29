@@ -57,7 +57,7 @@ def content():
 <h2>1. The robot in one table</h2>''')
     add(table(["Item", "Value", "Basis"], [
         ["Degrees of freedom", "23: two 7-joint arms, two grippers, lift, waist, head pan and tilt, base x, y and yaw", "design"], ["Actuators", "28: 5 RS04, 2 RS03, 7 RS06, 10 RS02, 4 RS05, all RobStride, 48 V, CAN", "design"],
-        ["Size", "650 x 650 mm base, 1418 mm to the column cap, camera up to 1537 mm", "design"], ["Mass", f"{mass:.1f} kg without screws and connectors. Allow about 90 kg", "calculated"],
+        ["Size", "660 x 660 mm base, 1418 mm to the column cap, camera up to 1537 mm", "design"], ["Mass", f"{mass:.1f} kg without screws and connectors. Allow about 90 kg", "calculated"],
         ["Arm reach, shoulder to tool centre", "760 mm (310 upper arm, 280 forearm, 170 hand)", "design"], ["Shoulder height", "720 to 1240 mm (520 mm lift)", "design"],
         ["Peak hand speed, empty", f"{sw['burst']:.1f} m/s in a short burst; {sw['work']:.1f} m/s inside the belt maker's working tension", "calculated"], ["Continuous payload per arm", f"1.5 kg at {reach(1.5)} m, 3 kg at {reach(3)} m, 5 kg at {reach(5)} m from the shoulder", "calculated"],
         ["Base speed", f"3.0 m/s ({y['base']['noload_mps']:.2f} m/s at motor no-load)", "goal"], ["Gripper", "0 to 90 mm, 90 N per jaw continuous, 140 N capped, closes in about 0.13 s", "calculated"],
@@ -146,6 +146,7 @@ def content():
 <li><b>Not a collaborative robot.</b> Contact force and pressure limits for people{ref(25)} depend on tests with the finished machine. Start in <i>shared</i> mode, behind a fence for anything faster.</li>
 <li><b>Motor interfaces come from CAD, not from a motor in hand.</b> Bolt circles, thread depths, pins and seats were read from RobStride's STEP files{ref(27)}. Measure one motor of each type before cutting {touched}. Two details need care: the output threads are only 3.5 mm deep on RS04 and 3.6 mm on RS05, so the dowel pins must carry the shock loads, and the rear screws reach the motor through 13 to 17 mm posts.</li>
 <li><b>Hanging arms hit the base below 360 mm of lift.</b> Bend the elbows first. The stow pose (J1 -35, J2 5, J4 118) is clear at every height.</li>
+<li><b>Cutting power does not stop the base.</b> The wheel motors have no brakes, so at 3 m/s it would roll on. The emergency stop should first ask the controller to brake, which takes about 2 m, and open the contactor a moment later through a delay relay. That relay is not in the design yet, and one stop button at the rear is not enough: add a wireless one.</li>
 <li><b>Steering is capped at 25 rad/s</b> by software, because stock 22 mm capsule slip rings are rated for 250 to 300 rpm.</li>
 <li><b>Heat.</b> Peak torque duration is not published. The mounting posts touch the motor only around its screws, so they carry little heat away. The rated torques in section 5 assume the maker's heat sink; measure motor temperature before relying on the continuous payloads. The controller must track motor temperature and average torque.</li></ul>''')
     add('''<h2>12. What the 3D reference leaves out</h2><p>Use the drawings and tables above to fill these in.</p>''')

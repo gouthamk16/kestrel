@@ -3,8 +3,8 @@ P1 battery,battery,main switch,2 x 8 AWG silicone,100 A at the battery,XT90,BAT,
 P2 bus,main switch,"contactor, fuse block",2 x 8 AWG silicone,-,M8 ring lugs,MAIN > BUS,173,300
 P3 left arm,fuse block,left J1 to J4 motors,2 x 14 AWG silicone,25 A,"XT30PB, one T-splice per motor",RING_R > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM,4311,4650
 P4 right arm,fuse block,right J1 to J4 motors,2 x 14 AWG silicone,25 A,"XT30PB, one T-splice per motor",RING_R > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM,4311,4650
-P5 left hand,left J4 splice,"left J5 to J7 motors, gripper",2 x 18 AWG silicone,on P3,XT30PB,j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > GRIP,1222,1400
-P6 right hand,right J4 splice,"right J5 to J7 motors, gripper",2 x 18 AWG silicone,on P4,XT30PB,j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > GRIP,1222,1400
+P5 left hand,left J4 splice,"left J5 to J7 motors, gripper",2 x 18 AWG silicone,10 A inline at the splice,XT30PB,j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > GRIP,1222,1400
+P6 right hand,right J4 splice,"right J5 to J7 motors, gripper",2 x 18 AWG silicone,10 A inline at the splice,XT30PB,j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > GRIP,1222,1400
 P7 lift,fuse block,lift motor,2 x 14 AWG silicone,25 A,XT30PB,RING_R > TO_WAIST > waist > COLUMN > LIFT_MOTOR,2038,2250
 P8 waist,fuse block,waist motor,2 x 14 AWG silicone,25 A,XT30PB,WAIST_MOTOR,142,250
 P9 head,P3 at the beam,pan and tilt motors,2 x 20 AWG silicone,5 A inline,XT30PB,HEAD > head_pan > PAN,486,650

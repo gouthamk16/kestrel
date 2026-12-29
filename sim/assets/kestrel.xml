@@ -319,7 +319,7 @@
     <body name="base" pos="0 0 0" quat="1 0 0 0">
       <freejoint name="root" />
       <site name="imu" pos="0 0 .25" group="4" />
-      <inertial mass="29.2656" pos="-0.0325646 0.00457662 0.185419" fullinertia="0.598142 0.699631 1.08136 -0.0128264 -0.0480781 -0.00943266" />
+      <inertial mass="29.9067" pos="-0.0318665 0.00447851 0.180862" fullinertia="0.658182 0.759456 1.15548 -0.0127329 -0.0437352 -0.010043" />
       <geom class="visual" type="mesh" mesh="base_dark" material="robot_dark" />
       <geom class="visual" type="mesh" mesh="base_alu" material="robot_alu" />
       <geom class="visual" type="mesh" mesh="base_motor" material="robot_motor" />
@@ -329,7 +329,7 @@
       <geom class="visual" type="mesh" mesh="base_shell" material="robot_shell" />
       <geom class="visual" type="mesh" mesh="base_cable" material="robot_cable" />
       <geom class="collision" type="mesh" mesh="hull_base_RS04_0" />
-      <geom class="collision" type="box" size="0.325 0.325 0.126" pos="0 0 0.168" />
+      <geom class="collision" type="box" size="0.33 0.33 0.126" pos="0 0 0.168" />
       <body name="torso" pos="0 0 0" quat="1 0 0 0">
         <joint name="waist" axis="0 0 1" range="-2.96706 2.96706" armature="0.04" frictionloss="1.2" />
         <inertial mass="12.2544" pos="-0.0443933 0.00114636 0.727862" fullinertia="1.72776 1.72975 0.0525372 0.00087837 0.0571223 -0.00121164" />

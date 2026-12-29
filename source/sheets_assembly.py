@@ -70,7 +70,7 @@ def a01():
     lo, hi, _ = m["-Y"]; dim(ax, P("-Y", lo[0], 0), P("-Y", hi[0], 0), (0, -7), f"{hi[0]-lo[0]:.0f}"); dim(ax, P("-Y", lo[0], 0), P("-Y", lo[0], hi[1]), (-9, 0), f"{hi[1]:.0f}")
     lo, hi, _ = m["+Y"]; x = hi[0]
     dim(ax, P("+Y", x, 0), P("+Y", x, rb.Z_LOW + 260), (7, 0), f"shoulder {rb.Z_LOW + 260} ({rb.Z_LOW} to {rb.Z_LOW + rb.TRAVEL})"); dim(ax, P("+Y", x, 0), P("+Y", x, 296), (13, 0), "deck 296")
-    lo, hi, _ = m["+Z"]; dim(ax, P("+Z", -325, -325), P("+Z", -325, 325), (-7, 0), "base 650"); 
+    lo, hi, _ = m["+Z"]; dim(ax, P("+Z", -330, -330), P("+Z", -330, 330), (-7, 0), "base 660"); 
     mass = json.load(open("../analysis/perf_system.json"))["mass"]; eye = b.pose({"lift": rb.TRAVEL})["tilt"][1][2]
     ax.text(318, 262, f"Overall height {m['-Y'][1][1]:.0f} mm to the column cap.\nHead camera centre is {eye - rb.Z_LOW - rb.TRAVEL:.0f} mm above the shoulder line,\nso it reaches {eye:.0f} mm with the lift fully up.\nMass by calculation {mass:.1f} kg, fasteners not included.\nZ = 0 is the floor. X is forward, Y is the robot's left.", fontsize=6.4, va="top", color=INK, linespacing=1.5)
     return save(fig, "A01")
@@ -266,10 +266,10 @@ def a16():
     a = g([.06, .53, .26, .35], "Side: both shoulder heights", "x forward of waist axis (m)", "height (m)")
     m = np.abs(P[:, 1] - .22) < .06
     for z, c, t in ((.72, "#2a6f97", "lift down"), (1.24, "#e08e2b", "lift up")): a.plot(P[m, 0], P[m, 2] + z, ".", ms=.7, color=c, alpha=.35, label=t)
-    a.axhline(0, color=INK, lw=1); a.add_patch(plt.Rectangle((-.325, .04), .65, .256, fc="#ddd", ec=INK, lw=.6)); a.legend(fontsize=6, markerscale=12, loc="upper left"); a.set_aspect("equal"); a.set_ylim(-.15, 2.1)
+    a.axhline(0, color=INK, lw=1); a.add_patch(plt.Rectangle((-.33, .04), .66, .256, fc="#ddd", ec=INK, lw=.6)); a.legend(fontsize=6, markerscale=12, loc="upper left"); a.set_aspect("equal"); a.set_ylim(-.15, 2.1)
     a = g([.37, .53, .26, .35], "Top: overlap of both hands at bench height", "x (m)", "y left (m)"); m = np.abs(P[:, 2] + .15) < .06
     for s, c, t in ((1, "#2a6f97", "left"), (-1, "#e08e2b", "right")): a.plot(P[m, 0], s*P[m, 1], ".", ms=.7, color=c, alpha=.35, label=t)
-    a.add_patch(plt.Rectangle((-.325, -.325), .65, .65, fc="none", ec=INK, lw=.6)); a.legend(fontsize=6, markerscale=12, loc="upper left"); a.set_aspect("equal")
+    a.add_patch(plt.Rectangle((-.33, -.33), .66, .66, fc="none", ec=INK, lw=.6)); a.legend(fontsize=6, markerscale=12, loc="upper left"); a.set_aspect("equal")
     L = json.load(open("../analysis/perf_load.json")); a = g([.69, .55, .27, .31], "Payload each arm can hold continuously", "horizontal reach from shoulder (m)", "payload per hand (kg)")
     a.plot([L[p]["reach"] for p in L], [float(p) for p in L], "-o", color="#2a6f97", ms=4); a.set_xlim(.35, .8)
     H = np.array(json.load(open("../analysis/perf_swing_ground_nominal.json"))["nominal"]["history"]); t = H[:, 0]
