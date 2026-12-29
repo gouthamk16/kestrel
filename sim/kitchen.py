@@ -1,230 +1,724 @@
 """The home's second version: the store room is a kitchen with a drawer and cupboard that open, a sink, a dish rack, a bin, dishes that get dirty, and a robot vacuum."""
+
 import functools
+
 import mujoco
 import numpy as np
+
 import scene
-from scene import G, SEEN, SOLID, yaw
+import shapes
+from scene import SOLID, VISUAL, Geom, Scenery, yaw
 
-TOP, FRONT, WALL = .90, -1.60, -2.20                                    # worktop height, cupboard fronts and the wall behind them, m
-SINK = (-4.89, -4.39, -2.06, -1.70); FLOOR = .72                        # basin x and y limits, and its bottom
-RACK, SLOT = (-3.85, -1.84), .05                                        # middle of the dish rack, and the gap between its wires
-BIN = (-2.42, -1.05, .15, .42)                                          # x, y, radius, height
-LARDER = (-4.45, -3.55, 1.84); SHELVES = (.80, 1.12, 1.44, 1.76)        # x limits, front, and shelf heights
-DRAWER = (-5.79, -5.09, .775)                                           # x limits and handle height of the drawer that opens
-LIP = (.078, .112, .032, .036)                                          # a plate's rim: inner and outer radius, and their heights
-SPOTS = np.array([(.0, .0), (.036, .012), (-.020, .034), (-.030, -.022), (.018, -.038)])      # where dirt sticks to a plate
-SCANNED = {"milk_can": scene.OBJECTS["milk_can"], "salt_box": (.40, .4), "tin_can": (.06, .4)}      # mass kg, sliding friction
-PLACES = {"worktop": "along the wall at y -2.2, top 0.90 high, front edge at y -1.58; from x -6.32 stove, drawers, sink, dish rack, to x -2.59",
-          "cutlery drawer": f"top drawer at x {DRAWER[0]} to {DRAWER[1]}; its handle is a level bar at z {DRAWER[2]}, y {FRONT + .04:.2f}; it slides out toward +y",
-          "sink": f"basin x {SINK[0]} to {SINK[1]}, y {SINK[2]} to {SINK[3]}, bottom {FLOOR}; the tap stands behind it",
-          "dish rack": f"middle ({RACK[0]}, {RACK[1]}) on the worktop; plates stand upright in it, edge-on to someone facing the wall, {SLOT} apart",
-          "food cupboard": f"x {LARDER[0]} to {LARDER[1]}, front y {LARDER[2]}, shelves at {SHELVES}; two doors hinged at the outer sides, upright bar handles 0.06 either side of the middle at z 1.05 to 1.25",
-          "bin": f"open top, middle ({BIN[0]}, {BIN[1]}), radius {BIN[2]}, {BIN[3]} high"}
-SCENERY = [e for e in scene.SCENERY if e[1] > scene.MID and not (.4 < e[1] < 1.3 and .7 < e[3] < .9)] + [
-    ("stove", -6.058, -1.885, 0, 180, "box"), ("pot", -5.95, -1.98, TOP, 160, "hull"), ("microwave", -2.88, -1.96, TOP, 180, "box"), ("bananas", -3.33, -1.98, TOP, 35, "hull"), ("jug", -5.35, -2.02, TOP, 200, "hull"), ("cleaner", -4.22, -2.09, TOP, 60, "hull"),
-    ("cake", -5.62, -1.93, TOP, 20, "hull"), ("tin", -3.72, 2.02, 1.44, 20, "hull"), ("teapot", -4.20, 2.02, 1.44, 200, "hull"), ("books", -4.05, 2.03, 2.10, 0, "box"), ("plant", -3.68, 2.02, 2.10, 0, "hull"),
-    ("cabinet", -6.13, .60, 0, 90, "box"), ("plant", -6.24, 1.45, .68, 10, "hull"), ("books", -6.27, -.15, .68, 90, "box"), ("clock", -6.374, .60, 1.45, 90, None), ("chair", -2.62, 1.75, 0, 40, "box"), ("lamp", -4.2, .1, 1.98, 0, None)]
+# ---- where things are, in metres ----
+WORKTOP = 0.90  # height
+FRONT = -1.60  # y of the cupboard fronts
+WALL = -2.20  # y of the wall behind them
+SINK = (-4.89, -4.39, -2.06, -1.70)  # basin x and y limits
+SINK_FLOOR = 0.72
+RACK = (-3.85, -1.84)  # middle of the dish rack
+RACK_SLOT = 0.05  # gap between its wires
+BIN = (-2.42, -1.05, 0.15, 0.42)  # x, y, radius, height
+LARDER = (-4.45, -3.55, 1.84)  # x limits and front
+LARDER_SHELVES = (0.80, 1.12, 1.44, 1.76)  # heights
+DRAWER = (-5.79, -5.09, 0.775)  # x limits and handle height of the drawer that opens
 
+# A plate's rim: inner and outer radius, and their heights.
+RIM = (0.078, 0.112, 0.032, 0.036)
+# Where dirt sticks to a plate.
+SMEAR_SPOTS = np.array(
+    [(0.0, 0.0), (0.036, 0.012), (-0.020, 0.034), (-0.030, -0.022), (0.018, -0.038)]
+)
 
-# ---- shapes ----
-def solid(s, name, V, N, T, F):
-    if s.mesh(name): return name
-    V, N, T, F = (np.asarray(a) for a in (V, N, T, F)); A = V[F]; C = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]); flip = np.einsum("ij,ij->i", C, N[F].mean(1)) < 0; F = np.where(flip[:, None], F[:, ::-1], F)[np.linalg.norm(C, axis=1) > 1e-12].ravel().tolist()
-    s.add_mesh(name=name, uservert=V.ravel(), usernormal=N.ravel(), usertexcoord=T.ravel(), userface=F, userfacenormal=F, userfacetexcoord=F, inertia=mujoco.mjtMeshInertia.mjMESH_INERTIA_SHELL, maxhullvert=60); return name
+# Scanned loose objects: (mass in kg, sliding friction).
+SCANNED = {
+    "milk_can": scene.OBJECTS["milk_can"],
+    "salt_box": (0.40, 0.4),
+    "tin_can": (0.06, 0.4),
+}
 
-
-def block(lo, hi, tile=1., r=.002):
-    """A box with softened edges, its texture at true scale."""
-    lo, hi = np.array(lo, float), np.array(hi, float); V, N, T, F, at = [], [], [], [], {}; r = min(r, (hi - lo).min()/2.01)
-    for ax in range(3):
-        u, w = [(1, 2), (0, 2), (0, 1)][ax]
-        for sg in (0, 1):
-            for su, sw in np.ndindex(2, 2):
-                p = np.zeros(3); c = np.zeros(3, int); c[[ax, u, w]] = sg, su, sw; p[ax] = (lo, hi)[sg][ax]
-                for k, e in ((u, su), (w, sw)): p[k] = (lo[k] + r, hi[k] - r)[e]
-                at[ax, tuple(c)] = len(V); V.append(p); N.append(np.eye(3)[ax]*(2*sg - 1)); T.append((p[u]/tile, -p[w]/tile))
-            q = [at[ax, tuple(np.insert([su, sw], ax, sg))] for su, sw in ((0, 0), (1, 0), (1, 1), (0, 1))]; F += [q[:3], [q[0], q[2], q[3]]]
-    for a, b, c in ((0, 1, 2), (0, 2, 1), (1, 2, 0)):
-        for sa, sb in np.ndindex(2, 2):
-            e = [np.zeros(3, int), np.zeros(3, int)]; e[0][[a, b, c]] = sa, sb, 0; e[1][[a, b, c]] = sa, sb, 1; q = [at[a, tuple(e[0])], at[a, tuple(e[1])], at[b, tuple(e[1])], at[b, tuple(e[0])]]; F += [q[:3], [q[0], q[2], q[3]]]
-    F += [[at[ax, c] for ax in range(3)] for c in np.ndindex(2, 2, 2)]; return V, N, T, F
-
-
-def lathe(profile, n=56):
-    """An outline (radius, height) turned about z, drawn from the underside round to the top. Corners sharper than 45 degrees stay crisp."""
-    P = np.array(profile, float); d = np.diff(P, axis=0); m = np.stack([d[:, 1], -d[:, 0]], 1)/np.linalg.norm(d, axis=1)[:, None]; V, N, T, F = [], [], [], []; a = np.linspace(0, 2*np.pi, n + 1); c, s = np.cos(a), np.sin(a)
-    for i in range(len(d)):
-        for p, j in ((P[i], i - 1), (P[i + 1], i + 1)):
-            v = m[i] + m[j] if 0 <= j < len(d) and m[i] @ m[j] > .7 else m[i]; v = v/np.linalg.norm(v)
-            V += np.stack([p[0]*c, p[0]*s, np.full(n + 1, p[1])], 1).tolist(); N += np.stack([v[0]*c, v[0]*s, np.full(n + 1, v[1])], 1).tolist(); T += np.stack([a, np.full(n + 1, p[1])], 1).tolist()
-        o = 2*i*(n + 1); F += [f for k in range(n) for f in ([o + k, o + k + 1, o + n + 1 + k], [o + k + 1, o + n + 2 + k, o + n + 1 + k])]
-    return V, N, T, F
+# The furniture, in words.
+PLACES = {
+    "worktop": "along the wall at y -2.2, top 0.90 high, front edge at y -1.58; "
+    "from x -6.32 stove, drawers, sink, dish rack, to x -2.59",
+    "cutlery drawer": f"top drawer at x {DRAWER[0]} to {DRAWER[1]}; "
+    f"its handle is a level bar at z {DRAWER[2]}, y {FRONT + 0.04:.2f}; it slides out toward +y",
+    "sink": f"basin x {SINK[0]} to {SINK[1]}, y {SINK[2]} to {SINK[3]}, bottom {SINK_FLOOR}; "
+    "the tap stands behind it",
+    "dish rack": f"middle ({RACK[0]}, {RACK[1]}) on the worktop; "
+    f"plates stand upright in it, edge-on to someone facing the wall, {RACK_SLOT} apart",
+    "food cupboard": f"x {LARDER[0]} to {LARDER[1]}, front y {LARDER[2]}, "
+    f"shelves at {LARDER_SHELVES}; two doors hinged at the outer sides, "
+    "upright bar handles 0.06 either side of the middle at z 1.05 to 1.25",
+    "bin": f"open top, middle ({BIN[0]}, {BIN[1]}), radius {BIN[2]}, {BIN[3]} high",
+}
 
 
-def sweep(path, a, b, side=(0, 1, 0), dish=0, n=14):
-    """An oval bar along a path that lies flat to `side`. a: half width along side, b: half thickness, dish: how far the edges curl up."""
-    P = np.array(path, float); k = len(P); a, b, dish = (np.broadcast_to(np.asarray(v, float), k) for v in (a, b, dish)); t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; side = np.array(side, float); up = np.cross(t, side); g = np.linspace(0, 2*np.pi, n + 1); c, s = np.cos(g), np.sin(g)
-    P = np.vstack([P[:1], P, P[-1:]]); a, b, dish = (np.r_[v[0]*z, v, v[-1]*z] for v, z in ((a, .01), (b, .01), (dish, 0))); up, t = np.vstack([up[:1], up, up[-1:]]), np.vstack([-t[:1], t*0, t[-1:]])
-    V = P[:, None] + (a[:, None]*c)[..., None]*side + (b[:, None]*s + dish[:, None]*c*c)[..., None]*up[:, None]; N = (c/np.maximum(a, 1e-5)[:, None])[..., None]*side + (s/np.maximum(b, 1e-5)[:, None])[..., None]*up[:, None]; N[0], N[-1] = t[0], t[-1]; N /= np.linalg.norm(N, axis=2, keepdims=True)
-    T = np.stack(np.broadcast_arrays(g/6, np.arange(k + 2)[:, None]/9), 2); i, j = np.meshgrid(np.arange(k + 1), np.arange(n), indexing="ij"); q = i*(n + 1) + j; F = np.concatenate([np.stack([q, q + 1, q + n + 1], 2), np.stack([q + 1, q + n + 2, q + n + 1], 2)]).reshape(-1, 3); return V.reshape(-1, 3), N.reshape(-1, 3), T.reshape(-1, 2), F
+def _is_kept(item):
+    """Keep the dining room's scenery, but not what stands on the dining table."""
+    on_table = 0.4 < item.x < 1.3 and 0.7 < item.z < 0.9
+    return item.x > scene.DOORWAY_X and not on_table
 
 
-def arc(points, r=.02):
-    """A path with its corners rounded."""
-    P = np.array(points, float); out = [P[0]]
-    for a, b, c in zip(P, P[1:], P[2:]): u, v = b + r*(a - b)/np.linalg.norm(a - b), b + r*(c - b)/np.linalg.norm(c - b); out += [(1 - t)**2*u + 2*t*(1 - t)*b + t*t*v for t in np.linspace(0, 1, 6)]
-    return np.array([*out, P[-1]])
+SCENERY = [item for item in scene.SCENERY if _is_kept(item)] + [
+    # On and beside the worktop.
+    Scenery("stove", -6.058, -1.885, 0, 180, "box"),
+    Scenery("pot", -5.95, -1.98, WORKTOP, 160, "hull"),
+    Scenery("microwave", -2.88, -1.96, WORKTOP, 180, "box"),
+    Scenery("bananas", -3.33, -1.98, WORKTOP, 35, "hull"),
+    Scenery("jug", -5.35, -2.02, WORKTOP, 200, "hull"),
+    Scenery("cleaner", -4.22, -2.09, WORKTOP, 60, "hull"),
+    Scenery("cake", -5.62, -1.93, WORKTOP, 20, "hull"),
+    # In and on the food cupboard.
+    Scenery("tin", -3.72, 2.02, 1.44, 20, "hull"),
+    Scenery("teapot", -4.20, 2.02, 1.44, 200, "hull"),
+    Scenery("books", -4.05, 2.03, 2.10, 0, "box"),
+    Scenery("plant", -3.68, 2.02, 2.10, 0, "hull"),
+    # The rest of the room.
+    Scenery("cabinet", -6.13, 0.60, 0, 90, "box"),
+    Scenery("plant", -6.24, 1.45, 0.68, 10, "hull"),
+    Scenery("books", -6.27, -0.15, 0.68, 90, "box"),
+    Scenery("clock", -6.374, 0.60, 1.45, 90, None),
+    Scenery("chair", -2.62, 1.75, 0, 40, "box"),
+    Scenery("lamp", -4.2, 0.1, 1.98, 0, None),
+]
 
-
-# ---- putting it together ----
-PLAIN = dict(steel=((.72, .72, .73), .28, 1), brushed=((.86, .86, .87), .42, .75), chrome=((.82, .83, .84), .08, 1), iron=((.10, .10, .11), .45, 1), cream=((.80, .78, .72), .38, 0), shade=((.24, .22, .20), .7, 0), glaze=((.90, .89, .85), .12, 0), rim=((.09, .16, .30), .15, 0), clay=((.16, .33, .36), .22, 0), paper=((.88, .87, .84), .9, 0),
-             scourer=((.05, .22, .09), .95, 0), foam=((.86, .66, .12), .95, 0), sauce=((.36, .045, .012), .3, 0), gravy=((.16, .075, .025), .4, 0), white=((.84, .84, .85), .3, 0), black=((.02, .02, .022), .25, 0), light=((.1, .9, .4), .3, 0))      # colour, roughness, metal
-TILE = dict(kitchen_wood=.6, terrazzo_tiles=2., long_white_tiles=1.27)      # metres per repeat
+# ---- looks ----
+# Plain finishes: (colour, roughness, metal).
+PLAIN = {
+    "steel": ((0.72, 0.72, 0.73), 0.28, 1),
+    "brushed": ((0.86, 0.86, 0.87), 0.42, 0.75),
+    "chrome": ((0.82, 0.83, 0.84), 0.08, 1),
+    "iron": ((0.10, 0.10, 0.11), 0.45, 1),
+    "cream": ((0.80, 0.78, 0.72), 0.38, 0),
+    "shade": ((0.24, 0.22, 0.20), 0.7, 0),
+    "glaze": ((0.90, 0.89, 0.85), 0.12, 0),
+    "rim": ((0.09, 0.16, 0.30), 0.15, 0),
+    "clay": ((0.16, 0.33, 0.36), 0.22, 0),
+    "paper": ((0.88, 0.87, 0.84), 0.9, 0),
+    "scourer": ((0.05, 0.22, 0.09), 0.95, 0),
+    "foam": ((0.86, 0.66, 0.12), 0.95, 0),
+    "sauce": ((0.36, 0.045, 0.012), 0.3, 0),
+    "gravy": ((0.16, 0.075, 0.025), 0.4, 0),
+    "white": ((0.84, 0.84, 0.85), 0.3, 0),
+    "black": ((0.02, 0.02, 0.022), 0.25, 0),
+    "light": ((0.1, 0.9, 0.4), 0.3, 0),
+}
+# Scanned finishes: metres per repeat.
+TILE = {"kitchen_wood": 0.6, "terrazzo_tiles": 2.0, "long_white_tiles": 1.27}
 
 
 class Maker:
     """Adds the looks and the contact shape of a part together. With looks off only the contact shapes are made."""
-    def __init__(self, s, looks): self.s, self.looks, self.count = s, looks, 0
 
-    def paint(self, mat):
-        if mat in PLAIN and not self.s.material(mat): c, r, m = PLAIN[mat]; self.s.add_material(name=mat, rgba=[*c, 1], roughness=r, metallic=m)
-        return mat
+    def __init__(self, spec, looks):
+        self.spec = spec
+        self.looks = looks
+        self.unnamed_meshes = 0
 
-    def look(self, body, shape, mat, name=None, pos=(0, 0, 0), quat=(1, 0, 0, 0)):
-        if not self.looks: return
-        self.count += 1; body.add_geom(type=G.mjGEOM_MESH, meshname=solid(self.s, name or f"kitchen_{self.count}", *shape), material=self.paint(mat), **SEEN, pos=pos, quat=quat)
+    def paint(self, finish):
+        """Make sure a finish exists as a material. Returns its name."""
+        if finish in PLAIN and not self.spec.material(finish):
+            colour, roughness, metallic = PLAIN[finish]
+            self.spec.add_material(
+                name=finish, rgba=[*colour, 1], roughness=roughness, metallic=metallic
+            )
+        return finish
 
-    def box(self, body, lo, hi, mat, touch=True, r=.002, **k):
-        lo, hi = np.array(lo, float), np.array(hi, float); self.look(body, block(lo, hi, TILE.get(mat, 1), r), mat)
-        if touch: body.add_geom(type=G.mjGEOM_BOX, size=(hi - lo)/2, pos=(hi + lo)/2, **(SOLID | k))
+    def show(self, body, shape, finish, name=None, pos=(0, 0, 0)):
+        """Add a shape that is only seen."""
+        if not self.looks:
+            return
+        self.unnamed_meshes += 1
+        mesh = shapes.add_to_spec(self.spec, name or f"kitchen_{self.unnamed_meshes}", *shape)
+        body.add_geom(
+            type=Geom.mjGEOM_MESH,
+            meshname=mesh,
+            material=self.paint(finish),
+            **VISUAL,
+            pos=pos,
+            quat=(1, 0, 0, 0),
+        )
 
-    def bar(self, body, points, r, mat, side, bend=.02, **k):
-        self.look(body, sweep(arc(points, bend), r, r, side), mat)
-        for a, b in zip(points, points[1:]): body.add_geom(type=G.mjGEOM_CAPSULE, fromto=[*a, *b], size=[r, 0, 0], **(SOLID | k))
+    def box(self, body, low, high, finish, edge=0.002, **contact_options):
+        """A box between two corners, seen and solid."""
+        low, high = np.array(low, float), np.array(high, float)
+        self.show(body, shapes.block(low, high, TILE.get(finish, 1), edge), finish)
+        body.add_geom(
+            type=Geom.mjGEOM_BOX, **scene.box_between(low, high), **(SOLID | contact_options)
+        )
+
+    def bar(self, body, points, radius, finish, side, bend=0.02, **contact_options):
+        """A round bar through some points with rounded bends, seen and solid. side: a direction square to the whole bar."""
+        path = shapes.round_corners(points, bend)
+        self.show(body, shapes.sweep(path, radius, radius, side), finish)
+        for start, end in zip(points, points[1:]):
+            body.add_geom(
+                type=Geom.mjGEOM_CAPSULE,
+                fromto=[*start, *end],
+                size=[radius, 0, 0],
+                **(SOLID | contact_options),
+            )
+
+    def handle(self, body, start, end, outward, **contact_options):
+        """A steel bar handle that stands 4 cm off a door or drawer."""
+        start, end, outward = (np.array(v, float) for v in (start, end, outward))
+        along = (end - start) / np.linalg.norm(end - start)
+        points = [start, start + 0.04 * outward, end + 0.04 * outward, end]
+        side = np.cross(along, outward)
+        self.bar(body, points, 0.006, "steel", side, bend=0.012, **contact_options)
 
 
-def ring(body, n, r0, r1, z0, z1, thick, mass, **k):
-    """Contact slabs round a cone between two radii."""
-    run = np.array([r1 - r0, z1 - z0]); t = -np.arctan2(run[1], run[0])/2; r = (r0 + r1)/2
-    for i in range(n): a = 2*np.pi*i/n; body.add_geom(type=G.mjGEOM_BOX, size=[np.hypot(*run)/2, np.pi*max(r0, r1)/n*1.02, thick/2], pos=[r*np.cos(a), r*np.sin(a), (z0 + z1)/2], quat=scene.turn(yaw(np.degrees(a)), [np.cos(t), 0, np.sin(t), 0]), mass=mass/n, **(SOLID | k))
+def add_contact_ring(body, slabs, inner, outer, thickness, mass, **contact_options):
+    """Contact slabs round a cone between two (radius, height) circles."""
+    (r0, z0), (r1, z1) = inner, outer
+    run = np.array([r1 - r0, z1 - z0])
+    half_tilt = -np.arctan2(run[1], run[0]) / 2
+    radius = (r0 + r1) / 2
+    for i in range(slabs):
+        angle = 2 * np.pi * i / slabs
+        body.add_geom(
+            type=Geom.mjGEOM_BOX,
+            size=[np.hypot(*run) / 2, np.pi * max(r0, r1) / slabs * 1.02, thickness / 2],
+            pos=[radius * np.cos(angle), radius * np.sin(angle), (z0 + z1) / 2],
+            quat=scene.multiply_quats(
+                yaw(np.degrees(angle)), [np.cos(half_tilt), 0, np.sin(half_tilt), 0]
+            ),
+            mass=mass / slabs,
+            **(SOLID | contact_options),
+        )
 
 
-def units(mk, w):
+# ---- fixed furniture ----
+def add_units(maker, world):
     """Cupboards, worktop and splashback along the window wall."""
-    x0, x1, back = -5.79, -2.59, WALL + .005; sx0, sx1, sy0, sy1 = SINK; mk.box(w, (x0, back, 0), (x1, FRONT - .06, .10), "shade")
-    for x in (x0, DRAWER[1], -4.19, -3.29, x1): mk.box(w, (x - .009, back, .10), (x + .009, FRONT - .02, TOP - .04), "cream")
-    mk.box(w, (x0, back, .10), (x1, back + .01, TOP - .04), "cream"); mk.box(w, (x0, back, .67), (DRAWER[1], FRONT - .02, .685), "cream")      # the drawer runs over this board
-    fronts = [(x0, DRAWER[1], .10, .38), (x0, DRAWER[1], .385, .675), (-5.09, -4.64, .10, .855), (-4.64, -4.19, .10, .855), (-4.19, -3.74, .10, .855), (-3.74, -3.29, .10, .855), (-3.29, -2.94, .10, .855), (-2.94, x1, .10, .855)]
-    for i, (a, b, lo, hi) in enumerate(fronts):
-        mk.box(w, (a + .002, FRONT - .02, lo), (b - .002, FRONT, hi), "kitchen_wood"); m = (a + b)/2; z = hi - .09
-        if i < 2: handle(mk, w, (m - .10, FRONT, z), (m + .10, FRONT, z), (0, 1, 0))
-        else: x = (b - .05, a + .05)[i % 2]; handle(mk, w, (x, FRONT, z - .16), (x, FRONT, z), (0, 1, 0))
-    for lo, hi in (((x0, back), (sx0, FRONT + .02)), ((sx1, back), (x1, FRONT + .02)), ((sx0, back), (sx1, sy0)), ((sx0, sy1), (sx1, FRONT + .02))): mk.box(w, (*lo, TOP - .04), (*hi, TOP), "terrazzo_tiles")
-    mk.box(w, (-6.40, back - .06, TOP), (-2.12, back + .008, 1.28), "long_white_tiles", r=.001); mk.box(w, (-6.40, back - .06, 1.28), (-2.12, back + .03, 1.30), "cream"); mk.box(w, (-6.40, back, 0), (-6.325, FRONT, TOP), "cream")
+    left, right, back = DRAWER[0], -2.59, WALL + 0.005
+    maker.box(world, (left, back, 0), (right, FRONT - 0.06, 0.10), "shade")  # plinth
+    for x in (left, DRAWER[1], -4.19, -3.29, right):  # uprights
+        maker.box(
+            world, (x - 0.009, back, 0.10), (x + 0.009, FRONT - 0.02, WORKTOP - 0.04), "cream"
+        )
+    maker.box(world, (left, back, 0.10), (right, back + 0.01, WORKTOP - 0.04), "cream")  # back
+    # The drawer runs over this board.
+    maker.box(world, (left, back, 0.67), (DRAWER[1], FRONT - 0.02, 0.685), "cream")
+
+    _add_unit_fronts(maker, world, left, right)
+
+    # The worktop, in four pieces round the sink.
+    sink_x0, sink_x1, sink_y0, sink_y1 = SINK
+    overhang = FRONT + 0.02
+    for low, high in (
+        ((left, back), (sink_x0, overhang)),
+        ((sink_x1, back), (right, overhang)),
+        ((sink_x0, back), (sink_x1, sink_y0)),
+        ((sink_x0, sink_y1), (sink_x1, overhang)),
+    ):
+        maker.box(world, (*low, WORKTOP - 0.04), (*high, WORKTOP), "terrazzo_tiles")
+
+    # Splashback, its top edge, and the panel between the wall and the stove.
+    maker.box(
+        world,
+        (-6.40, back - 0.06, WORKTOP),
+        (-2.12, back + 0.008, 1.28),
+        "long_white_tiles",
+        edge=0.001,
+    )
+    maker.box(world, (-6.40, back - 0.06, 1.28), (-2.12, back + 0.03, 1.30), "cream")
+    maker.box(world, (-6.40, back, 0), (-6.325, FRONT, WORKTOP), "cream")
 
 
-def handle(mk, body, a, b, out, **k):
-    a, b, out = (np.array(v, float) for v in (a, b, out)); d = (b - a)/np.linalg.norm(b - a); mk.bar(body, [a, a + .04*out, b + .04*out, b], .006, "steel", np.cross(d, out), .012, **k)
+def _add_unit_fronts(maker, world, left, right):
+    """Two fixed drawer fronts with level handles, then six cupboard doors with upright ones."""
+    drawers = [(left, DRAWER[1], 0.10, 0.38), (left, DRAWER[1], 0.385, 0.675)]
+    door_edges = [-5.09, -4.64, -4.19, -3.74, -3.29, -2.94, right]
+    doors = [(x0, x1, 0.10, 0.855) for x0, x1 in zip(door_edges, door_edges[1:])]
+    outward = (0, 1, 0)
+
+    for x0, x1, bottom, top in drawers:
+        maker.box(
+            world, (x0 + 0.002, FRONT - 0.02, bottom), (x1 - 0.002, FRONT, top), "kitchen_wood"
+        )
+        middle, z = (x0 + x1) / 2, top - 0.09
+        maker.handle(world, (middle - 0.10, FRONT, z), (middle + 0.10, FRONT, z), outward)
+
+    for i, (x0, x1, bottom, top) in enumerate(doors):
+        maker.box(
+            world, (x0 + 0.002, FRONT - 0.02, bottom), (x1 - 0.002, FRONT, top), "kitchen_wood"
+        )
+        x = x1 - 0.05 if i % 2 == 0 else x0 + 0.05  # handles of a pair meet in the middle
+        z = top - 0.09
+        maker.handle(world, (x, FRONT, z - 0.16), (x, FRONT, z), outward)
 
 
-def sink(mk, w):
-    x0, x1, y0, y1 = SINK; t = .006
-    for lo, hi in (((x0 - t, y0 - t, FLOOR - t), (x1 + t, y1 + t, FLOOR)), ((x0 - t, y0, FLOOR), (x0, y1, TOP + .002)), ((x1, y0, FLOOR), (x1 + t, y1, TOP + .002)), ((x0 - t, y0 - t, FLOOR), (x1 + t, y0, TOP + .002)), ((x0 - t, y1, FLOOR), (x1 + t, y1 + t, TOP + .002))): mk.box(w, lo, hi, "brushed")
-    x, y = (x0 + x1)/2, (y0 + y1)/2; mk.look(w, lathe([(0, .001), (.026, .001), (.030, .003), (.040, .003), (.042, 0)][::-1]), "chrome", pos=(x, y, FLOOR)); mk.look(w, lathe([(0, .0015), (.018, .0015), (.018, .001)][::-1]), "shade", pos=(x, y, FLOOR))
-    mk.look(w, lathe([(.027, 0), (.027, .008), (.018, .014), (.016, .05), (0, .05)]), "chrome", pos=(x, y0 - .05, TOP)); mk.bar(w, [(x, y0 - .05, TOP + .04), (x, y0 - .05, TOP + .30), (x, y0 + .11, TOP + .30), (x, y0 + .11, TOP + .22)], .011, "chrome", (1, 0, 0), .06); mk.bar(w, [(x + .02, y0 - .05, TOP + .035), (x + .075, y0 - .05, TOP + .065)], .005, "chrome", (0, 1, 0))
+def add_sink(maker, world):
+    """A steel basin let into the worktop, with a drain and a tap."""
+    x0, x1, y0, y1 = SINK
+    t = 0.006  # sheet thickness
+    rim = WORKTOP + 0.002
+    for low, high in (
+        ((x0 - t, y0 - t, SINK_FLOOR - t), (x1 + t, y1 + t, SINK_FLOOR)),
+        ((x0 - t, y0, SINK_FLOOR), (x0, y1, rim)),
+        ((x1, y0, SINK_FLOOR), (x1 + t, y1, rim)),
+        ((x0 - t, y0 - t, SINK_FLOOR), (x1 + t, y0, rim)),
+        ((x0 - t, y1, SINK_FLOOR), (x1 + t, y1 + t, rim)),
+    ):
+        maker.box(world, low, high, "brushed")
+
+    x, y = (x0 + x1) / 2, (y0 + y1) / 2
+    drain = [(0.042, 0), (0.040, 0.003), (0.030, 0.003), (0.026, 0.001), (0, 0.001)]
+    drain_hole = [(0.018, 0.001), (0.018, 0.0015), (0, 0.0015)]
+    maker.show(world, shapes.lathe(drain), "chrome", pos=(x, y, SINK_FLOOR))
+    maker.show(world, shapes.lathe(drain_hole), "shade", pos=(x, y, SINK_FLOOR))
+
+    tap_y = y0 - 0.05
+    tap_base = [(0.027, 0), (0.027, 0.008), (0.018, 0.014), (0.016, 0.05), (0, 0.05)]
+    maker.show(world, shapes.lathe(tap_base), "chrome", pos=(x, tap_y, WORKTOP))
+    spout = [
+        (x, tap_y, WORKTOP + 0.04),
+        (x, tap_y, WORKTOP + 0.30),
+        (x, y0 + 0.11, WORKTOP + 0.30),
+        (x, y0 + 0.11, WORKTOP + 0.22),
+    ]
+    maker.bar(world, spout, 0.011, "chrome", (1, 0, 0), bend=0.06)
+    lever = [(x + 0.02, tap_y, WORKTOP + 0.035), (x + 0.075, tap_y, WORKTOP + 0.065)]
+    maker.bar(world, lever, 0.005, "chrome", (0, 1, 0))
 
 
-def rack(mk, w):
-    x, y = RACK; n = 8; hx, hy = SLOT*n/2, .15; z = TOP + .008
-    for dy in (-hy, -.055, .055, hy): mk.bar(w, [(x - hx, y + dy, z), (x + hx, y + dy, z)], .003, "steel", (0, 1, 0))
-    for i in range(n + 1): u = x - hx + i*SLOT; mk.bar(w, [(u, y - hy, z), (u, y - hy + .02, z + .09), (u, y + hy - .06, z + .09), (u, y + hy, z)], .0022, "steel", (1, 0, 0))
-    mk.box(w, (x - hx - .02, y - hy - .02, TOP), (x + hx + .02, y + hy + .02, TOP + .004), "white")
+def add_rack(maker, world):
+    """A wire dish rack on a tray: long wires underneath, and hoops that plates stand between."""
+    x, y = RACK
+    slots = 8
+    half_length, half_depth = RACK_SLOT * slots / 2, 0.15
+    z = WORKTOP + 0.008
+    for dy in (-half_depth, -0.055, 0.055, half_depth):
+        wire = [(x - half_length, y + dy, z), (x + half_length, y + dy, z)]
+        maker.bar(world, wire, 0.003, "steel", (0, 1, 0))
+    for i in range(slots + 1):
+        hoop_x = x - half_length + i * RACK_SLOT
+        hoop = [
+            (hoop_x, y - half_depth, z),
+            (hoop_x, y - half_depth + 0.02, z + 0.09),
+            (hoop_x, y + half_depth - 0.06, z + 0.09),
+            (hoop_x, y + half_depth, z),
+        ]
+        maker.bar(world, hoop, 0.0022, "steel", (1, 0, 0))
+    maker.box(
+        world,
+        (x - half_length - 0.02, y - half_depth - 0.02, WORKTOP),
+        (x + half_length + 0.02, y + half_depth + 0.02, WORKTOP + 0.004),
+        "white",
+    )
 
 
-def larder(mk, w):
-    a, b, y = LARDER; back, m = -WALL - .005, (a + b)/2; mk.box(w, (a, y + .02, 0), (b, back, .08), "shade")
-    for x in (a, b - .018): mk.box(w, (x, y, .08), (x + .018, back, 2.10), "cream")
-    mk.box(w, (a, back - .01, .08), (b, back, 2.10), "cream"); mk.box(w, (a, y, 2.08), (b, back, 2.10), "cream")
-    for z in SHELVES: mk.box(w, (a + .018, y + (.0 if z == SHELVES[0] else .02), z - .018), (b - .018, back, z), "cream")
-    for x0, x1, x in ((a, m, m - .06), (m, b, m + .06)): mk.box(w, (x0 + .002, y - .02, .08), (x1 - .002, y, .775), "kitchen_wood"); handle(mk, w, (x, y - .02, .50), (x, y - .02, .70), (0, -1, 0))
-    for name, hinge, sg in (("cupboard_left", a, 1), ("cupboard_right", b, -1)):
-        d = w.add_body(name=name, pos=[hinge, y, 0]); d.add_joint(name=name, axis=[0, 0, -sg], range=[0, 2.0], limited=1, damping=[.8, 0, 0], frictionloss=.4, armature=.05); lo, hi = sorted((sg*.002, sg*(m - a - .002)))
-        mk.box(d, (lo, -.02, .785), (hi, 0, 2.098), "kitchen_wood", mass=4); x = sg*(m - a - .06); handle(mk, d, (x, -.02, 1.05), (x, -.02, 1.25), (0, -1, 0), mass=.05)
+# ---- furniture that moves ----
+def add_larder(maker, world):
+    """The food cupboard: fixed fronts below, and two hinged doors above."""
+    left, right, front = LARDER
+    back = -WALL - 0.005
+    middle = (left + right) / 2
+
+    # The case.
+    maker.box(world, (left, front + 0.02, 0), (right, back, 0.08), "shade")
+    for x in (left, right - 0.018):
+        maker.box(world, (x, front, 0.08), (x + 0.018, back, 2.10), "cream")
+    maker.box(world, (left, back - 0.01, 0.08), (right, back, 2.10), "cream")
+    maker.box(world, (left, front, 2.08), (right, back, 2.10), "cream")
+    for z in LARDER_SHELVES:
+        setback = 0.0 if z == LARDER_SHELVES[0] else 0.02
+        maker.box(
+            world, (left + 0.018, front + setback, z - 0.018), (right - 0.018, back, z), "cream"
+        )
+
+    # Fixed fronts below.
+    for x0, x1, x in ((left, middle, middle - 0.06), (middle, right, middle + 0.06)):
+        maker.box(
+            world, (x0 + 0.002, front - 0.02, 0.08), (x1 - 0.002, front, 0.775), "kitchen_wood"
+        )
+        maker.handle(world, (x, front - 0.02, 0.50), (x, front - 0.02, 0.70), (0, -1, 0))
+
+    # Doors. inward: the way from the hinge to the middle.
+    for name, hinge, inward in (("cupboard_left", left, 1), ("cupboard_right", right, -1)):
+        door = world.add_body(name=name, pos=[hinge, front, 0])
+        door.add_joint(
+            name=name,
+            axis=[0, 0, -inward],
+            range=[0, 2.0],
+            limited=1,
+            damping=[0.8, 0, 0],
+            frictionloss=0.4,
+            armature=0.05,
+        )
+        x0, x1 = sorted((inward * 0.002, inward * (middle - left - 0.002)))
+        maker.box(door, (x0, -0.02, 0.785), (x1, 0, 2.098), "kitchen_wood", mass=4)
+        x = inward * (middle - left - 0.06)
+        maker.handle(door, (x, -0.02, 1.05), (x, -0.02, 1.25), (0, -1, 0), mass=0.05)
 
 
-def drawer(mk, w):
-    a, b, z = DRAWER; m = (b - a)/2; d = w.add_body(name="drawer", pos=[a + m, FRONT, 0]); d.add_joint(name="drawer", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 1, 0], range=[0, .36], limited=1, damping=[12, 0, 0], frictionloss=4, armature=.2)
-    mk.box(d, (.002 - m, -.02, .68), (m - .002, 0, .855), "kitchen_wood", mass=1.5); handle(mk, d, (-.10, 0, z), (.10, 0, z), (0, 1, 0), mass=.05); w0 = m - .03
-    for lo, hi in (((-w0, -.50, .69), (w0, -.02, .70)), ((-w0, -.50, .70), (.012 - w0, -.02, .80)), ((w0 - .012, -.50, .70), (w0, -.02, .80)), ((-w0, -.50, .70), (w0, -.488, .80))): mk.box(d, lo, hi, "cream", mass=.5)
+def add_drawer(maker, world):
+    """The cutlery drawer, which slides out."""
+    left, right, handle_z = DRAWER
+    half_width = (right - left) / 2
+    drawer = world.add_body(name="drawer", pos=[left + half_width, FRONT, 0])
+    drawer.add_joint(
+        name="drawer",
+        type=mujoco.mjtJoint.mjJNT_SLIDE,
+        axis=[0, 1, 0],
+        range=[0, 0.36],
+        limited=1,
+        damping=[12, 0, 0],
+        frictionloss=4,
+        armature=0.2,
+    )
+    maker.box(
+        drawer,
+        (0.002 - half_width, -0.02, 0.68),
+        (half_width - 0.002, 0, 0.855),
+        "kitchen_wood",
+        mass=1.5,
+    )
+    maker.handle(drawer, (-0.10, 0, handle_z), (0.10, 0, handle_z), (0, 1, 0), mass=0.05)
+
+    inside = half_width - 0.03
+    for low, high in (
+        ((-inside, -0.50, 0.69), (inside, -0.02, 0.70)),  # floor
+        ((-inside, -0.50, 0.70), (0.012 - inside, -0.02, 0.80)),  # left side
+        ((inside - 0.012, -0.50, 0.70), (inside, -0.02, 0.80)),  # right side
+        ((-inside, -0.50, 0.70), (inside, -0.488, 0.80)),  # back
+    ):
+        maker.box(drawer, low, high, "cream", mass=0.5)
 
 
-def bin_(mk, w):
-    x, y, r, h = BIN; b = w.add_body(name="bin", pos=[x, y, 0]); mk.look(b, lathe([(0, .004), (r - .03, .004), (r - .004, h), (r, h + .003), (r + .003, h), (r - .024, 0), (0, 0)][::-1]), "steel"); b.add_geom(type=G.mjGEOM_CYLINDER, size=[r - .025, .003, 0], pos=[0, 0, .004], **SOLID); ring(b, 16, r - .025, r, 0, h, .006, 1)
+def add_bin(maker, world):
+    """An open steel bin."""
+    x, y, radius, height = BIN
+    bin_body = world.add_body(name="bin", pos=[x, y, 0])
+    profile = [
+        (0, 0),
+        (radius - 0.024, 0),
+        (radius + 0.003, height),
+        (radius, height + 0.003),
+        (radius - 0.004, height),
+        (radius - 0.03, 0.004),
+        (0, 0.004),
+    ]
+    maker.show(bin_body, shapes.lathe(profile), "steel")
+    bin_body.add_geom(
+        type=Geom.mjGEOM_CYLINDER, size=[radius - 0.025, 0.003, 0], pos=[0, 0, 0.004], **SOLID
+    )
+    add_contact_ring(
+        bin_body, 16, inner=(radius - 0.025, 0), outer=(radius, height), thickness=0.006, mass=1
+    )
 
 
-def vacuum(mk, w):
-    r = .165; v = w.add_body(name="vacuum", pos=[0, 0, 0])
-    for n, t, ax in (("vac_x", mujoco.mjtJoint.mjJNT_SLIDE, (1, 0, 0)), ("vac_y", mujoco.mjtJoint.mjJNT_SLIDE, (0, 1, 0)), ("vac_turn", mujoco.mjtJoint.mjJNT_HINGE, (0, 0, 1))): v.add_joint(name=n, type=t, axis=ax, damping=[.5, 0, 0])
-    v.add_geom(type=G.mjGEOM_CYLINDER, size=[r, .034, 0], pos=[0, 0, .048], mass=3.4, group=3, friction=[.2, .005, .0001]); mk.look(v, lathe([(0, .012), (r - .012, .012), (r, .020), (r, .058), (r - .003, .060)]), "black"); mk.look(v, lathe([(r - .003, .060), (r - .004, .074), (r - .012, .081), (0, .082)]), "white")
-    mk.look(v, lathe([(.040, .081), (.040, .094), (.036, .098), (0, .098)]), "black", pos=(-.04, 0, 0)); mk.look(v, lathe([(.014, .0815), (.014, .0835), (.012, .0845), (0, .0845)]), "chrome", pos=(.07, 0, 0)); mk.look(v, lathe([(.004, .084), (.004, .0852), (0, .0852)]), "light", pos=(.07, 0, 0))
+def add_vacuum(maker, world):
+    """A round robot vacuum that slides and turns on the floor."""
+    radius = 0.165
+    vacuum = world.add_body(name="vacuum", pos=[0, 0, 0])
+    slide, hinge = mujoco.mjtJoint.mjJNT_SLIDE, mujoco.mjtJoint.mjJNT_HINGE
+    for name, kind, axis in (
+        ("vac_x", slide, (1, 0, 0)),
+        ("vac_y", slide, (0, 1, 0)),
+        ("vac_turn", hinge, (0, 0, 1)),
+    ):
+        vacuum.add_joint(name=name, type=kind, axis=axis, damping=[0.5, 0, 0])
+    vacuum.add_geom(
+        type=Geom.mjGEOM_CYLINDER,
+        size=[radius, 0.034, 0],
+        pos=[0, 0, 0.048],
+        mass=3.4,
+        group=3,
+        friction=[0.2, 0.005, 0.0001],
+    )
+
+    shell = [
+        (0, 0.012),
+        (radius - 0.012, 0.012),
+        (radius, 0.020),
+        (radius, 0.058),
+        (radius - 0.003, 0.060),
+    ]
+    lid = [(radius - 0.003, 0.060), (radius - 0.004, 0.074), (radius - 0.012, 0.081), (0, 0.082)]
+    turret = [(0.040, 0.081), (0.040, 0.094), (0.036, 0.098), (0, 0.098)]
+    button = [(0.014, 0.0815), (0.014, 0.0835), (0.012, 0.0845), (0, 0.0845)]
+    lamp = [(0.004, 0.084), (0.004, 0.0852), (0, 0.0852)]
+    maker.show(vacuum, shapes.lathe(shell), "black")
+    maker.show(vacuum, shapes.lathe(lid), "white")
+    maker.show(vacuum, shapes.lathe(turret), "black", pos=(-0.04, 0, 0))
+    maker.show(vacuum, shapes.lathe(button), "chrome", pos=(0.07, 0, 0))
+    maker.show(vacuum, shapes.lathe(lamp), "light", pos=(0.07, 0, 0))
 
 
 # ---- things to pick up ----
-def plate(mk, b):
-    r0, r1, z0, z1 = LIP; t = .0045; o = [(0, .006), (.058, .006), (.066, .009), (.074, z0 - .004), (r0 + .002, z0), (r1 - .001, z1), (r1 + .001, z1 - t/2), (r1 - .001, z1 - t), (r0 + .004, z0 - t), (.078, z0 - .009), (.070, .003), (.066, 0), (.050, 0), (.048, .002), (0, .002)]; mk.look(b, lathe(o[::-1], 72), "glaze", "plate"); mk.look(b, lathe([(r1 - .003, z1 + .0004), (r1 - .008, z1 - .0003)], 72), "rim", "plate_line")
-    k = dict(friction=[.45, .005, .0001]); b.add_geom(type=G.mjGEOM_CYLINDER, size=[.068, .003, 0], pos=[0, 0, .003], mass=.16, **(SOLID | k)); ring(b, 14, .069, r0, .005, z0 - t/2, t, .10, **k); ring(b, 14, r0, r1, z0 - t/2, z1 - t/2, t, .16, **k)
+def add_plate(maker, body):
+    r0, r1, z0, z1 = RIM
+    t = 0.0045  # thickness
+    outline = [
+        (0, 0.002),
+        (0.048, 0.002),
+        (0.050, 0),
+        (0.066, 0),
+        (0.070, 0.003),
+        (0.078, z0 - 0.009),
+        (r0 + 0.004, z0 - t),
+        (r1 - 0.001, z1 - t),
+        (r1 + 0.001, z1 - t / 2),
+        (r1 - 0.001, z1),
+        (r0 + 0.002, z0),
+        (0.074, z0 - 0.004),
+        (0.066, 0.009),
+        (0.058, 0.006),
+        (0, 0.006),
+    ]
+    maker.show(body, shapes.lathe(outline, 72), "glaze", "plate")
+    painted_line = [(r1 - 0.003, z1 + 0.0004), (r1 - 0.008, z1 - 0.0003)]
+    maker.show(body, shapes.lathe(painted_line, 72), "rim", "plate_line")
+
+    slippery = dict(friction=[0.45, 0.005, 0.0001])
+    body.add_geom(
+        type=Geom.mjGEOM_CYLINDER,
+        size=[0.068, 0.003, 0],
+        pos=[0, 0, 0.003],
+        mass=0.16,
+        **(SOLID | slippery),
+    )
+    rim_inner, rim_outer = (r0, z0 - t / 2), (r1, z1 - t / 2)
+    add_contact_ring(body, 14, (0.069, 0.005), rim_inner, t, mass=0.10, **slippery)
+    add_contact_ring(body, 14, rim_inner, rim_outer, t, mass=0.16, **slippery)
 
 
-def mug(mk, b):
-    r, h = .040, .095; mk.look(b, lathe([(0, .006), (r - .008, .006), (r - .004, .012), (r - .004, h - .001), (r - .002, h), (r, h - .001), (r, .006), (r - .004, 0), (0, .001)][::-1]), "clay", "mug"); mk.look(b, sweep(arc([(r - .003, 0, h - .018), (r + .028, 0, h - .020), (r + .026, 0, .026), (r - .003, 0, .020)], .014), .006, .0035), "clay", "mug_handle")
-    k = dict(friction=[.45, .01, .001], condim=4); b.add_geom(type=G.mjGEOM_CYLINDER, size=[r, h/2, 0], pos=[0, 0, h/2], mass=.28, **(SOLID | k)); b.add_geom(type=G.mjGEOM_BOX, size=[.014, .006, .032], pos=[r + .014, 0, h/2], mass=.02, **(SOLID | k))
+def add_mug(maker, body):
+    radius, height = 0.040, 0.095
+    outline = [
+        (0, 0.001),
+        (radius - 0.004, 0),
+        (radius, 0.006),
+        (radius, height - 0.001),
+        (radius - 0.002, height),
+        (radius - 0.004, height - 0.001),
+        (radius - 0.004, 0.012),
+        (radius - 0.008, 0.006),
+        (0, 0.006),
+    ]
+    maker.show(body, shapes.lathe(outline), "clay", "mug")
+    handle = [
+        (radius - 0.003, 0, height - 0.018),
+        (radius + 0.028, 0, height - 0.020),
+        (radius + 0.026, 0, 0.026),
+        (radius - 0.003, 0, 0.020),
+    ]
+    handle_shape = shapes.sweep(shapes.round_corners(handle, 0.014), 0.006, 0.0035)
+    maker.show(body, handle_shape, "clay", "mug_handle")
+
+    contact = SOLID | dict(friction=[0.45, 0.01, 0.001], condim=4)
+    body.add_geom(
+        type=Geom.mjGEOM_CYLINDER,
+        size=[radius, height / 2, 0],
+        pos=[0, 0, height / 2],
+        mass=0.28,
+        **contact,
+    )
+    body.add_geom(
+        type=Geom.mjGEOM_BOX,
+        size=[0.014, 0.006, 0.032],
+        pos=[radius + 0.014, 0, height / 2],
+        mass=0.02,
+        **contact,
+    )
 
 
-def cutlery(mk, b, fork):
+def add_cutlery(maker, body, fork):
     """Lies along x with the handle toward -x. Real spoons and forks touch the table at both ends and arch between them."""
-    x = np.linspace(-.095, .035, 24); z = .0035 + .006*np.clip((x + .02)/.055, 0, 1)**2; a = np.interp(x, [-.095, -.088, -.05, .0, .035], [.004, .0095, .008, .0035, .004]); mk.look(b, sweep(np.stack([x, 0*x, z], 1), a, np.interp(x, [-.095, 0, .035], [.0012, .0016, .0016])), "chrome", "cutlery_stem")
+    x = np.linspace(-0.095, 0.035, 24)
+    height = 0.0035 + 0.006 * np.clip((x + 0.02) / 0.055, 0, 1) ** 2
+    half_width = np.interp(
+        x, [-0.095, -0.088, -0.05, 0.0, 0.035], [0.004, 0.0095, 0.008, 0.0035, 0.004]
+    )
+    half_thickness = np.interp(x, [-0.095, 0, 0.035], [0.0012, 0.0016, 0.0016])
+    stem = shapes.sweep(np.stack([x, 0 * x, height], 1), half_width, half_thickness)
+    maker.show(body, stem, "chrome", "cutlery_stem")
     if fork:
-        x = np.linspace(.03, .055, 9); mk.look(b, sweep(np.stack([x, 0*x, .0085 - 40*(x - .03)**2*.1], 1), np.interp(x, [.03, .042, .055], [.004, .0115, .0125]), .0012), "chrome", "fork_neck"); x = np.linspace(.052, .098, 10)
-        for i in range(4): mk.look(b, sweep(np.stack([x, 0*x + .0072*(i - 1.5), .0062 - .004*np.sin((x - .052)/.046*np.pi*.8)], 1), np.interp(x, [.052, .09, .098], [.0026, .0019, .0008]), .0011), "chrome", f"tine{i}")
-    else: u = np.linspace(-.999, 1, 21); mk.look(b, sweep(np.stack([.066 + .033*u, 0*u, .0085 - .0065*np.sqrt(1 - u*u)], 1), .0215*np.sqrt(np.maximum(1 - u*u, .004)), .0011, dish=.0058*np.sqrt(np.maximum(1 - u*u, 0))), "chrome", "spoon_bowl")
-    k = dict(friction=[.4, .005, .0001], condim=4, solref=[.004, 1], priority=1)      # so thin that with softer contacts they sink through a drawer floor
-    b.add_geom(type=G.mjGEOM_BOX, size=[.062, .007, .0018], pos=[-.034, 0, .0035], mass=.035, **(SOLID | k)); b.add_geom(type=G.mjGEOM_BOX, size=[.034, .012, .0025], pos=[.064, 0, .0045], mass=.020, **(SOLID | k))
+        _show_fork_head(maker, body)
+    else:
+        _show_spoon_bowl(maker, body)
+
+    # So thin that with softer contacts they sink through a drawer floor.
+    contact = SOLID | dict(friction=[0.4, 0.005, 0.0001], condim=4, solref=[0.004, 1], priority=1)
+    body.add_geom(
+        type=Geom.mjGEOM_BOX,
+        size=[0.062, 0.007, 0.0018],
+        pos=[-0.034, 0, 0.0035],
+        mass=0.035,
+        **contact,
+    )
+    body.add_geom(
+        type=Geom.mjGEOM_BOX,
+        size=[0.034, 0.012, 0.0025],
+        pos=[0.064, 0, 0.0045],
+        mass=0.020,
+        **contact,
+    )
 
 
-def paper(mk, b):
-    g = np.random.default_rng(5); n = 85; i = np.arange(n) + .5; p, t = np.arccos(1 - 2*i/n), np.pi*(1 + 5**.5)*i; U = np.stack([np.cos(t)*np.sin(p), np.sin(t)*np.sin(p), np.cos(p)], 1); k = g.normal(size=(9, 3)); r = .035*(1 - .25*np.abs(np.sin(U @ k.T*2.2 + g.uniform(0, 6, 9))).mean(1) + g.normal(0, .085, n))
+def _show_fork_head(maker, body):
+    x = np.linspace(0.03, 0.055, 9)
+    height = 0.0085 - 40 * (x - 0.03) ** 2 * 0.1
+    half_width = np.interp(x, [0.03, 0.042, 0.055], [0.004, 0.0115, 0.0125])
+    neck = shapes.sweep(np.stack([x, 0 * x, height], 1), half_width, 0.0012)
+    maker.show(body, neck, "chrome", "fork_neck")
+
+    x = np.linspace(0.052, 0.098, 10)
+    height = 0.0062 - 0.004 * np.sin((x - 0.052) / 0.046 * np.pi * 0.8)
+    half_width = np.interp(x, [0.052, 0.09, 0.098], [0.0026, 0.0019, 0.0008])
+    for i in range(4):
+        y = 0 * x + 0.0072 * (i - 1.5)
+        tine = shapes.sweep(np.stack([x, y, height], 1), half_width, 0.0011)
+        maker.show(body, tine, "chrome", f"tine{i}")
+
+
+def _show_spoon_bowl(maker, body):
+    u = np.linspace(-0.999, 1, 21)  # from the back of the bowl to its tip
+    roundness = 1 - u * u
+    path = np.stack([0.066 + 0.033 * u, 0 * u, 0.0085 - 0.0065 * np.sqrt(roundness)], 1)
+    bowl = shapes.sweep(
+        path,
+        half_width=0.0215 * np.sqrt(np.maximum(roundness, 0.004)),
+        half_thickness=0.0011,
+        dish=0.0058 * np.sqrt(np.maximum(roundness, 0)),
+    )
+    maker.show(body, bowl, "chrome", "spoon_bowl")
+
+
+def add_paper(maker, body):
+    """A crumpled ball: points spread evenly over a sphere, creased by random ridges."""
     from scipy.spatial import ConvexHull
-    V = U*r[:, None]; F = ConvexHull(U).simplices; A = V[F]; N = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]); N *= np.sign(np.einsum("ij,ij->i", N, A.mean(1)))[:, None]; N /= np.linalg.norm(N, axis=1)[:, None]; m = len(F)*3
-    solid(mk.s, "paper_ball", A.reshape(-1, 3), np.repeat(N, 3, 0), np.zeros((m, 2)), np.arange(m).reshape(-1, 3)); b.add_geom(type=G.mjGEOM_MESH, meshname="paper_ball", mass=.03, pos=[0, 0, .034], **(SOLID | dict(friction=[.7, .01, .002], condim=6)))
-    mk.look(b, ([], [], [], []), "paper", "paper_ball", pos=(0, 0, .034))
+
+    rng = np.random.default_rng(5)
+    count = 85
+    i = np.arange(count) + 0.5
+    polar, around = np.arccos(1 - 2 * i / count), np.pi * (1 + 5**0.5) * i
+    directions = np.stack(
+        [np.cos(around) * np.sin(polar), np.sin(around) * np.sin(polar), np.cos(polar)], 1
+    )
+    ridges = rng.normal(size=(9, 3))
+    creases = np.abs(np.sin(directions @ ridges.T * 2.2 + rng.uniform(0, 6, 9))).mean(1)
+    radius = 0.035 * (1 - 0.25 * creases + rng.normal(0, 0.085, count))
+    vertices = directions * radius[:, None]
+
+    # Flat facets: every triangle gets its own three corners and one outward normal.
+    corners = vertices[ConvexHull(directions).simplices]
+    normals = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    normals *= np.sign(np.einsum("ij,ij->i", normals, corners.mean(1)))[:, None]
+    normals /= np.linalg.norm(normals, axis=1)[:, None]
+    corner_count = len(corners) * 3
+    shapes.add_to_spec(
+        maker.spec,
+        "paper_ball",
+        corners.reshape(-1, 3),
+        np.repeat(normals, 3, 0),
+        np.zeros((corner_count, 2)),
+        np.arange(corner_count).reshape(-1, 3),
+    )
+    body.add_geom(
+        type=Geom.mjGEOM_MESH,
+        meshname="paper_ball",
+        mass=0.03,
+        pos=[0, 0, 0.034],
+        **(SOLID | dict(friction=[0.7, 0.01, 0.002], condim=6)),
+    )
+    already_made = ([], [], [], [])  # the mesh above is shown too
+    maker.show(body, already_made, "paper", "paper_ball", pos=(0, 0, 0.034))
 
 
-def sponge(mk, b):
-    x, y = .047, .031; mk.look(b, block((-x, -y, .010), (x, y, .045), r=.004), "foam", "sponge"); mk.look(b, block((-x, -y, 0), (x, y, .010), r=.002), "scourer", "scourer"); b.add_geom(name="sponge", type=G.mjGEOM_BOX, size=[x, y, .0225], pos=[0, 0, .0225], mass=.04, solref=[.03, 1], **(SOLID | dict(friction=[.7, .01, .001], condim=4)))
+def add_sponge(maker, body):
+    x, y = 0.047, 0.031
+    foam = shapes.block((-x, -y, 0.010), (x, y, 0.045), edge=0.004)
+    scourer = shapes.block((-x, -y, 0), (x, y, 0.010), edge=0.002)
+    maker.show(body, foam, "foam", "sponge")
+    maker.show(body, scourer, "scourer", "scourer")
+    body.add_geom(
+        name="sponge",
+        type=Geom.mjGEOM_BOX,
+        size=[x, y, 0.0225],
+        pos=[0, 0, 0.0225],
+        mass=0.04,
+        solref=[0.03, 1],
+        **(SOLID | dict(friction=[0.7, 0.01, 0.001], condim=4)),
+    )
 
 
-THINGS = {"plate_1": plate, "plate_2": plate, "mug": mug, "fork": functools.partial(cutlery, fork=True), "spoon": functools.partial(cutlery, fork=False), "paper": paper, "sponge": sponge}
+# Loose things made here, and how to make each one.
+THINGS = {
+    "plate_1": add_plate,
+    "plate_2": add_plate,
+    "mug": add_mug,
+    "fork": functools.partial(add_cutlery, fork=True),
+    "spoon": functools.partial(add_cutlery, fork=False),
+    "paper": add_paper,
+    "sponge": add_sponge,
+}
 
 
-def dirt(mk, w, name):
+def add_smears(maker, world, plate):
     """Smears that ride on a plate until they are rubbed off. They are only seen, never touched."""
-    g = np.random.default_rng(len(name) + ord(name[-1]))
-    for i in range(len(SPOTS)):
-        b = w.add_body(name=f"dirt_{name}_{i}", mocap=True, pos=[0, 0, -1])
-        for _ in range(7 if mk.looks else 0):
-            q = g.uniform(-.010, .010, 2); b.add_geom(type=G.mjGEOM_ELLIPSOID, size=[g.uniform(.004, .015), g.uniform(.002, .008), g.uniform(.0003, .0009)], pos=[*q, 0], quat=yaw(g.uniform(0, 180)), material=mk.paint("sauce" if i % 2 else "gravy"), **SEEN)
+    rng = np.random.default_rng(len(plate) + ord(plate[-1]))
+    for i in range(len(SMEAR_SPOTS)):
+        smear = world.add_body(name=f"dirt_{plate}_{i}", mocap=True, pos=[0, 0, -1])
+        if not maker.looks:
+            continue
+        for _ in range(7):
+            x, y = rng.uniform(-0.010, 0.010, 2)
+            smear.add_geom(
+                type=Geom.mjGEOM_ELLIPSOID,
+                size=[
+                    rng.uniform(0.004, 0.015),
+                    rng.uniform(0.002, 0.008),
+                    rng.uniform(0.0003, 0.0009),
+                ],
+                pos=[x, y, 0],
+                quat=yaw(rng.uniform(0, 180)),
+                material=maker.paint("sauce" if i % 2 else "gravy"),
+                **VISUAL,
+            )
 
 
 def build(objects, looks=True):
-    s = scene.shell(looks); w = s.worldbody; mk = Maker(s, looks)
-    if looks: [scene.material(s, n, scene.index()["surfaces"][n]) for n in TILE]
-    scene.table(s, "dining table", looks); scene.furnish(s, SCENERY, (), looks)
-    for part in (units, sink, rack, larder, drawer, bin_, vacuum): part(mk, w)
-    for o in objects:
-        if o in SCANNED: scene.add_object(s, o, looks, *SCANNED[o]); continue
-        b = w.add_body(name=o); b.add_freejoint(name=o); THINGS[o](mk, b)
-        if THINGS[o] is plate: dirt(mk, w, o)
-    for n in ("cupboard_left", "cupboard_right", "drawer"):      # a group of their own: finding the robot's place has to see past them
-        for g in s.body(n).geoms:
-            if g.group == 2: g.group = 1
-    w.add_camera(name="kitchen", pos=[-2.30, 1.98, 2.05], xyaxes=scene.aim((-2.30, 1.98, 2.05), (-4.45, -1.50, .75)), fovy=54); return s
+    """Dining room and kitchen, with these loose objects."""
+    spec = scene.empty_rooms(looks)
+    world = spec.worldbody
+    maker = Maker(spec, looks)
+    if looks:
+        for name in TILE:
+            scene.add_material(spec, name, scene.index()["surfaces"][name])
+    scene.add_table(spec, "dining table", looks)
+    scene.add_scenery(spec, SCENERY, (), looks)
+    for add_part in (
+        add_units,
+        add_sink,
+        add_rack,
+        add_larder,
+        add_drawer,
+        add_bin,
+        add_vacuum,
+    ):
+        add_part(maker, world)
+
+    for name in objects:
+        if name in SCANNED:
+            scene.add_object(spec, name, looks, *SCANNED[name])
+            continue
+        body = world.add_body(name=name)
+        body.add_freejoint(name=name)
+        THINGS[name](maker, body)
+        if name.startswith("plate"):
+            add_smears(maker, world, name)
+
+    # Doors and drawers get a group of their own: finding the robot's place has to see past them.
+    for name in ("cupboard_left", "cupboard_right", "drawer"):
+        for geom in spec.body(name).geoms:
+            if geom.group == 2:
+                geom.group = 1
+
+    eye = (-2.30, 1.98, 2.05)
+    world.add_camera(
+        name="kitchen", pos=[*eye], xyaxes=scene.aim(eye, (-4.45, -1.50, 0.75)), fovy=54
+    )
+    return spec

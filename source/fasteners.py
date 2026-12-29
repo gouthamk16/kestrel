@@ -1,103 +1,346 @@
 """Zero-pose screw checks: every clearance hole needs a coaxial thread, and room for the head at one end."""
-import json, re
+
+import json
+import re
 from concurrent.futures import ProcessPoolExecutor
+from typing import NamedTuple
+
 import numpy as np
-import build as b, robot as rb
-from dsl import AX, centres
 
-STOCK = 4, 5, 6, 8, 10, 12, 14, 16, 20, 25, 30, 35, 40, 50, 60, 70, 80, 90, 100
+import build
+import robot
+from dsl import AXES, centres
 
-def inside(P, V, T):
-    """Parity of a slightly skewed ray, for points P against a closed mesh."""
-    d = np.array([.0123, .0217, 1.0]); a = V[T[:,0]]; e1, e2 = V[T[:,1]] - a, V[T[:,2]] - a; h = np.cross(d, e2); det = (e1*h).sum(1); ok = np.abs(det) > 1e-12
-    a, e1, e2, h, det = a[ok], e1[ok], e2[ok], h[ok], det[ok]; s = P[:, None] - a; u = (s*h).sum(2)/det; q = np.cross(s, e1); v = (q @ d)/det; t = (q*e2).sum(2)/det
-    return ((u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0)).sum(1) % 2 == 1
+STOCK_LENGTHS = (4, 5, 6, 8, 10, 12, 14, 16, 20, 25, 30, 35, 40, 50, 60, 70, 80, 90, 100)  # mm
+CLEAR_HOLE = r"M(\d) clear"  # how the labels of the part table name a screw's hole
+OUTPUT = "../analysis/fasteners.json"
 
-def one(k):
-    inst, B, S = CTX; p, f, R, t, mir = inst[k]; out = []; V, T = S[k]; Rw, tw = W[f]
-    w = lambda x: (lambda y: (y @ b.M if mir else y))(np.atleast_2d(x) @ R.T + t) @ Rw.T + tw
-    for o in p.ops:
-        m = re.search(r"M(\d) clear", o.label)
-        if not (o.kind == "cyl" and o.cut and m): continue
-        M = int(m[1]); low = "low head" in o.label; i, j, a = AX[o.axis]
-        if "countersunk" in o.label: continue
-        for c in centres(o):
-            def at(du, dv, z): x = np.zeros((len(z), 3)); x[:, i], x[:, j], x[:, a] = c[0] + du, c[1] + dv, z; return w(turn(o, x))
-            z = np.arange(o.lo, o.hi, .1); solid = np.any([inside(at(dx, dy, z), V, T) for dx, dy in ((o.data[2]+.7, 0), (-o.data[2]-.7, 0), (0, o.data[2]+.7), (0, -o.data[2]-.7))], 0)
-            if not solid.any(): out.append((p.id, f, o.label, [round(q, 1) for q in c], "no material")); continue
-            res = []
-            for face, sg in ((z[solid].max() + .1, 1), (z[solid].min(), -1)):
-                g = np.linspace(0, 2*np.pi, 12, endpoint=False); rr = np.repeat([.45*M, .85*M], 12); g = np.tile(g, 2); P = np.vstack([at(rr*np.cos(g), rr*np.sin(g), np.full(24, face + sg*h)) for h in (.25, .5*M*(.5 if low else 1), .95*M*(.6 if low else 1))])
-                bad = {inst[n][0].id for n in range(len(inst)) if np.all(P.max(0) >= B[n][0]) and np.all(P.min(0) <= B[n][1]) and inside(P, *S[n]).any()}
-                res.append(bad)
-            if res[0] and res[1]: out.append((p.id, f, o.label, [round(q, 1) for q in c], f"+{o.axis} side: {sorted(res[0])}; -{o.axis} side: {sorted(res[1])}"))
-    return out
 
-def turn(o, x):
-    if not o.turn: return x
-    a, d, c = o.turn; return (x - c) @ b.euler([d if a == k else 0 for k in "xyz"]).T + c
+class Assembly(NamedTuple):
+    """The robot in its zero pose with the lift up. One entry per instance in each list."""
 
-def axes(word):
-    """World start, unit direction and length of every hole whose label carries this word."""
-    out = []
-    for n, (p, f, R, t, mir) in enumerate(CTX[0]):
-        for o in p.ops:
-            m = re.search(rf"M(\d) {word}", o.label)
-            if o.kind != "cyl" or not o.cut or not m: continue
-            i, j, a = AX[o.axis]
-            for c in centres(o):
-                x = np.zeros((2, 3)); x[:, i], x[:, j], x[:, a] = c[0], c[1], (o.lo, o.hi); x = turn(o, x) @ R.T + t; x = (x @ b.M if mir else x) @ W[f][0].T + W[f][1]
-                L = np.linalg.norm(x[1] - x[0]); out.append((p.id, f, o.label, int(m[1]), x[0], (x[1] - x[0])/L, L, n))
-    return out
+    world: dict  # result of build.pose()
+    instances: list
+    boxes: list  # (lowest corner, highest corner)
+    meshes: list  # (vertices in world space, triangles)
 
-def mates(h, T):
-    """Holes in T, on other parts, coaxial with hole h and touching it end to end."""
-    _, _, _, m, x, d, l, n = h; r = np.array([t[4] for t in T]) - x; D = np.array([t[5] for t in T]) @ d; s = r @ d; e = s + D*[t[6] for t in T]; off = np.linalg.norm(r - s[:, None]*d, axis=1)
-    ok = (np.array([t[3] for t in T]) == m) & (np.abs(D) > .9999) & (off < .3) & (np.maximum(s, e) > -2) & (np.minimum(s, e) < l + 2); return [T[i] for i in np.flatnonzero(ok) if T[i][7] != n]
+
+class Hole(NamedTuple):
+    part_id: str
+    frame: str
+    label: str
+    size: int  # of the thread: 5 for M5
+    start: np.ndarray  # in world space
+    direction: np.ndarray
+    length: float
+    instance: int
+
+
+assembly = None  # filled by load_assembly(), once in every process
+
+
+def load_assembly():
+    global assembly
+    world = build.pose({"lift": robot.LIFT_TRAVEL})
+    instances = build.unique_instances()
+    meshes = []
+    for instance in instances:
+        vertices, triangles = build.load_mesh(instance.part.id)
+        meshes.append((build.placed_vertices(vertices, world, instance), triangles))
+    boxes = [(vertices.min(0), vertices.max(0)) for vertices, _ in meshes]
+    assembly = Assembly(world, instances, boxes, meshes)
+
+
+# ---- geometry ----
+def inside(points, vertices, triangles):
+    """Which points lie inside a closed mesh: those whose ray leaves it an odd number of times."""
+    ray = np.array([0.0123, 0.0217, 1.0])  # slightly skewed, to miss edges
+    # Moller-Trumbore intersection of every ray with every triangle.
+    corner = vertices[triangles[:, 0]]
+    edge1 = vertices[triangles[:, 1]] - corner
+    edge2 = vertices[triangles[:, 2]] - corner
+    cross = np.cross(ray, edge2)
+    det = (edge1 * cross).sum(1)
+    crossable = np.abs(det) > 1e-12
+    corner, edge1, edge2 = corner[crossable], edge1[crossable], edge2[crossable]
+    cross, det = cross[crossable], det[crossable]
+
+    to_point = points[:, None] - corner
+    u = (to_point * cross).sum(2) / det
+    second_cross = np.cross(to_point, edge1)
+    v = (second_cross @ ray) / det
+    distance = (second_cross * edge2).sum(2) / det
+    hits = (u >= 0) & (v >= 0) & (u + v <= 1) & (distance > 0)
+    return hits.sum(1) % 2 == 1
+
+
+def turned(op, points):
+    """Points of a step after its own final turn, if it has one."""
+    if not op.turn:
+        return points
+    axis, degrees, pivot = op.turn
+    angles = [degrees if axis == name else 0 for name in "xyz"]
+    return (points - pivot) @ build.euler(angles).T + pivot
+
+
+def hole_points(op, instance, u, v, depth):
+    """World position of points in the axes of a hole's profile."""
+    points = np.zeros((len(depth), 3))
+    u_axis, v_axis, depth_axis = AXES[op.axis]
+    points[:, u_axis], points[:, v_axis], points[:, depth_axis] = u, v, depth
+    return build.placed_vertices(turned(op, points), assembly.world, instance)
+
+
+# ---- room for screw heads ----
+def blocked_holes(index):
+    """Clearance holes of one instance that a screw head cannot reach from either side."""
+    instance = assembly.instances[index]
+    part = instance.part
+    blocked = []
+    for op in part.ops:
+        match = re.search(CLEAR_HOLE, op.label)
+        if not (op.kind == "cyl" and op.cut and match) or "countersunk" in op.label:
+            continue
+        size = int(match[1])
+        for centre in centres(op):
+            problem = _head_problem(op, size, centre, instance, assembly.meshes[index])
+            if problem:
+                rounded = [round(x, 1) for x in centre]
+                blocked.append((part.id, instance.frame, op.label, rounded, problem))
+    return blocked
+
+
+def _head_problem(op, size, centre, instance, mesh):
+    """Why no screw head fits on this hole, or None."""
+    radius = op.data[2]
+
+    def points_at(du, dv, depth):
+        return hole_points(op, instance, centre[0] + du, centre[1] + dv, depth)
+
+    # Where along the hole its wall is solid: look just outside it, on four sides.
+    depth = np.arange(op.lo, op.hi, 0.1)
+    beside = radius + 0.7
+    sides = ((beside, 0), (-beside, 0), (0, beside), (0, -beside))
+    solid = np.any([inside(points_at(du, dv, depth), *mesh) for du, dv in sides], 0)
+    if not solid.any():
+        return "no material"
+
+    above = _parts_in_the_way(points_at, depth[solid].max() + 0.1, 1, size, op.label)
+    below = _parts_in_the_way(points_at, depth[solid].min(), -1, size, op.label)
+    if above and below:
+        return f"+{op.axis} side: {sorted(above)}; -{op.axis} side: {sorted(below)}"
+    return None
+
+
+def _parts_in_the_way(points_at, face, direction, size, label):
+    """Parts that share space with a screw head standing on a face."""
+    low_head = "low head" in label
+    angle = np.tile(np.linspace(0, 2 * np.pi, 12, endpoint=False), 2)
+    radius = np.repeat([0.45 * size, 0.85 * size], 12)
+    heights = (
+        0.25,
+        0.5 * size * (0.5 if low_head else 1),
+        0.95 * size * (0.6 if low_head else 1),
+    )
+    head = np.vstack(
+        [
+            points_at(
+                radius * np.cos(angle),
+                radius * np.sin(angle),
+                np.full(24, face + direction * height),
+            )
+            for height in heights
+        ]
+    )
+    return {
+        other.part.id
+        for other, (low, high), mesh in zip(assembly.instances, assembly.boxes, assembly.meshes)
+        if np.all(head.max(0) >= low) and np.all(head.min(0) <= high) and inside(head, *mesh).any()
+    }
+
+
+# ---- pairing holes with threads ----
+def holes(word):
+    """Every hole whose label carries this word after its size: clear, tapped."""
+    found = []
+    for index, instance in enumerate(assembly.instances):
+        for op in instance.part.ops:
+            match = re.search(rf"M(\d) {word}", op.label)
+            if op.kind != "cyl" or not op.cut or not match:
+                continue
+            for u, v in centres(op):
+                start, end = hole_points(op, instance, u, v, (op.lo, op.hi))
+                length = np.linalg.norm(end - start)
+                found.append(
+                    Hole(
+                        instance.part.id,
+                        instance.frame,
+                        op.label,
+                        int(match[1]),
+                        start,
+                        (end - start) / length,
+                        length,
+                        index,
+                    )
+                )
+    return found
+
+
+def mates(hole, others):
+    """Those of the other holes, on other parts, that are coaxial with this one and touch it end to end."""
+    to_start = np.array([other.start for other in others]) - hole.start
+    cosine = np.array([other.direction for other in others]) @ hole.direction
+    start = to_start @ hole.direction  # along the axis of this hole
+    end = start + cosine * [other.length for other in others]
+    off_axis = np.linalg.norm(to_start - start[:, None] * hole.direction, axis=1)
+    matches = (
+        (np.array([other.size for other in others]) == hole.size)
+        & (np.abs(cosine) > 0.9999)
+        & (off_axis < 0.3)
+        & (np.maximum(start, end) > -2)
+        & (np.minimum(start, end) < hole.length + 2)
+    )
+    found = [others[i] for i in np.flatnonzero(matches)]
+    return [other for other in found if other.instance != hole.instance]
+
 
 def unmatched():
-    C, T = axes("clear"), axes("tapped"); out = [{}, {}, {}]
-    def add(k, h): t = f"{h[0]} {h[1]}: {h[2]}"; out[k][t] = out[k].get(t, 0) + 1
-    for h in C:
-        if not mates(h, T): add(0, h)
-    for h in T:
-        c, t = mates(h, C), mates(h, T)
-        if t and not c: add(1, h)
-        elif not c: add(2, h)
-    return dict(zip(("clear hole without thread", "thread facing thread", "thread without screw"), out))
+    """{problem: {hole: how many}} for holes and threads that do not meet."""
+    clear, tapped = holes("clear"), holes("tapped")
+    no_thread, facing_thread, no_screw = {}, {}, {}
 
-def solid(h):
+    def count(counts, hole):
+        text = f"{hole.part_id} {hole.frame}: {hole.label}"
+        counts[text] = counts.get(text, 0) + 1
+
+    for hole in clear:
+        if not mates(hole, tapped):
+            count(no_thread, hole)
+    for hole in tapped:
+        if mates(hole, clear):
+            continue
+        count(facing_thread if mates(hole, tapped) else no_screw, hole)
+    return {
+        "clear hole without thread": no_thread,
+        "thread facing thread": facing_thread,
+        "thread without screw": no_screw,
+    }
+
+
+# ---- screw lengths ----
+def material_length(hole):
     """Length of material around a hole, mm."""
-    _, _, lab, m, x, d, l, n = h; r = m + .3 if "countersunk" in lab else m/2 + .95; e = np.cross(d, [1, 0, 0] if abs(d[0]) < .9 else [0, 1, 0]); e /= np.linalg.norm(e); g = np.cross(d, e); z = np.arange(.05, l, .1)
-    return round(max(inside(x + z[:, None]*d + r*(e*np.cos(a) + g*np.sin(a)), *CTX[2][n]).sum() for a in np.arange(8)*np.pi/4)*.1, 1)
+    if "countersunk" in hole.label:
+        radius = hole.size + 0.3
+    else:
+        radius = hole.size / 2 + 0.95
+    side = np.cross(hole.direction, [1, 0, 0] if abs(hole.direction[0]) < 0.9 else [0, 1, 0])
+    side /= np.linalg.norm(side)
+    other_side = np.cross(hole.direction, side)
+    along = hole.start + np.arange(0.05, hole.length, 0.1)[:, None] * hole.direction
+    mesh = assembly.meshes[hole.instance]
+    samples_inside = (
+        inside(along + radius * (side * np.cos(angle) + other_side * np.sin(angle)), *mesh).sum()
+        for angle in np.arange(8) * np.pi / 4
+    )
+    return round(max(samples_inside) * 0.1, 1)
+
+
+def screw_length(thread, grip, dead=0):
+    """Longest stock screw that fits a thread under the grip, as text.
+
+    One size up if that would engage less than 0.75 d, or less than a shallow thread allows.
+    dead: mm of clear hole that a motor's screws pass first."""
+    size = thread.size
+    usable = material_length(thread) - dead
+    grip += dead
+    longest = grip + min(usable - 0.3, 2 * size)
+    fitting = max(i for i, length in enumerate(STOCK_LENGTHS) if length <= longest)
+    length = STOCK_LENGTHS[fitting]
+    if length - grip >= min(0.75 * size, usable - 0.5):
+        return f"{length} (engages {length - grip:.1f})"
+
+    length = STOCK_LENGTHS[fitting + 1]
+    just_outside = np.array(
+        [
+            thread.start - 0.3 * thread.direction,
+            thread.start + (thread.length + 0.3) * thread.direction,
+        ]
+    )
+    is_blind = inside(just_outside, *assembly.meshes[thread.instance]).any()
+    # In a blind hole washers take up what is too long, in half millimetres.
+    washer = max(0, np.ceil(2 * (length - grip - usable + 0.3)) / 2) if is_blind else 0
+    with_washer = f"with {washer:g} washer " if washer > 0 else ""
+    return f"{length} {with_washer}(engages {min(length - grip - washer, usable):.1f})"
+
+
+class Joint(NamedTuple):
+    """One line of the screw schedule."""
+
+    part_id: str
+    label: str
+    mate: str
+    size: str
+    quantity: int  # on the whole robot
+    grip: float  # mm
+    length: str
+
+
+def _copies(frame):
+    """How often the robot has what is on a frame."""
+    if frame.endswith("_L"):
+        return 2
+    return 4 if frame in ("mount0", "steer0", "wheel0") else 1
+
 
 def schedule():
-    """(part, joint, mate, size, quantity per robot, grip mm, length text) for every screwed joint."""
-    init(); T = axes("tapped"); rows = {}
-    for h in axes("clear"):
-        pid, f, lab, m = h[:4]; k = (pid, lab, m); q = 2 if f.endswith("_L") else 4 if f in ("mount0", "steer0", "wheel0") else 1
-        if k in rows: rows[k][0] += q; continue
-        t = mates(h, T); mate = t[0][0] if t else "nut" if "cross" in lab else lab.split()[0]; g = solid(h); rows[k] = [q, mate, g, "160 with nut"]
-        if t: rows[k][3] = length(t[0], g, rb.ACT[mate]["rear"][3] if "body mount" in t[0][2] else 0)
-    return [(p, l, r[1], f"M{m}", r[0], r[2], r[3]) for (p, l, m), r in rows.items() if p != "TS-04"]
+    """A Joint for every screwed joint."""
+    load_assembly()
+    tapped = holes("tapped")
+    joints = {}
+    for hole in holes("clear"):
+        key = (hole.part_id, hole.label, hole.size)
+        if key in joints:
+            joint = joints[key]
+            joints[key] = joint._replace(quantity=joint.quantity + _copies(hole.frame))
+            continue
+        threads = mates(hole, tapped)
+        grip = material_length(hole)
+        if threads:
+            mate = threads[0].part_id
+            dead = robot.MOTORS[mate].rear.clear_depth if "body mount" in threads[0].label else 0
+            length = screw_length(threads[0], grip, dead)
+        else:
+            mate = "nut" if "cross" in hole.label else hole.label.split()[0]
+            length = "160 with nut"
+        joints[key] = Joint(
+            hole.part_id, hole.label, mate, f"M{hole.size}", _copies(hole.frame), grip, length
+        )
+    return [joint for joint in joints.values() if joint.part_id != "TS-04"]
 
-def length(h, g, dead=0):
-    """Longest stock screw that fits thread h under grip g; one size up if that would engage less than 0.75 d, or less than a shallow thread allows. A motor's screws pass dead mm of clear hole first."""
-    _, _, _, m, x, d, l, n = h; u = solid(h) - dead; g += dead; i = max(i for i, L in enumerate(STOCK) if L <= g + min(u - .3, 2*m))
-    if STOCK[i] - g >= min(.75*m, u - .5): return f"{STOCK[i]} (engages {STOCK[i] - g:.1f})"
-    L = STOCK[i + 1]; blind = inside(np.array([x - .3*d, x + (l + .3)*d]), *CTX[2][n]).any(); w = max(0, np.ceil(2*(L - g - u + .3))/2) if blind else 0
-    return f"{L} " + (f"with {w:g} washer " if w > 0 else "") + f"(engages {min(L - g - w, u):.1f})"
 
-def init():
-    global CTX, W
-    W = b.pose({"lift": rb.TRAVEL}); inst = b.unique()
-    S = []
-    for i in inst: V, T = b.load(i[0].id); S.append((b.placed(V, W, i), T))
-    CTX = inst, [(v.min(0), v.max(0)) for v, _ in S], S
+def main():
+    build.build()
+    load_assembly()
+    hole_count = sum(
+        len(centres(op))
+        for instance in assembly.instances
+        for op in instance.part.ops
+        if re.search(CLEAR_HOLE, op.label)
+    )
+    with ProcessPoolExecutor(12, initializer=load_assembly) as pool:
+        results = pool.map(blocked_holes, range(len(assembly.instances)))
+        blocked = [hole for found in results for hole in found]
+    problems = unmatched()
+
+    with open(OUTPUT, "w") as file:
+        json.dump(dict(holes=hole_count, blocked=blocked, no_thread=problems), file, indent=1)
+    print("clearance holes", hole_count, "blocked", len(blocked))
+    for hole in blocked:
+        print(*hole)
+    for problem, counts in problems.items():
+        print(problem + ":", *[f"{n} x {hole}" for hole, n in counts.items()], sep="\n  ")
+
 
 if __name__ == "__main__":
-    b.build(); init(); n = len(CTX[0]); uses = sum(len(centres(o)) for i in CTX[0] for o in i[0].ops if re.search(r"M\d clear", o.label))
-    with ProcessPoolExecutor(12, initializer=init) as ex: res = [r for x in ex.map(one, range(n)) for r in x]
-    no = unmatched(); json.dump(dict(holes=uses, blocked=res, no_thread=no), open("../analysis/fasteners.json", "w"), indent=1); print("clearance holes", uses, "blocked", len(res))
-    for r in res: print(*r)
-    for t, d in no.items(): print(t + ":", *[f"{n} x {k}" for k, n in d.items()], sep="\n  ")
+    main()

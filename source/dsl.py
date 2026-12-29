@@ -1,162 +1,287 @@
 """Tiny solid-modelling vocabulary. Every part is an ordered list of add/cut steps; the same
 list produces the mesh (via Forma), the drawing callouts and the Blender build table.
 
-Axis convention for profiles: axis z -> (u,v)=(x,y); axis y -> (u,v)=(x,z); axis x -> (u,v)=(y,z).
+Shapes are drawn as a flat profile in (u, v) and extruded along an axis from `lo` to `hi`, in mm:
+axis z -> (u, v) = (x, y); axis y -> (u, v) = (x, z); axis x -> (u, v) = (y, z).
+
+Shapes: plate (hull of circles), cyl, poly, box. Wrap one in cut() to remove it instead of adding it.
 """
+
 import math
-import numpy as np
 from dataclasses import dataclass, field
 
-AX = {"x": (1, 2, 0), "y": (0, 2, 1), "z": (0, 1, 2)}   # indices of u, v, w
-DENS = {"AL7075": 2.81e-6, "AL6061": 2.70e-6, "STEEL": 7.85e-6, "PA12-CF": 1.10e-6, "TPU": 1.20e-6,
-        "PU": 1.20e-6, "ABS": 1.05e-6, "RUBBER": 1.30e-6}
+import numpy as np
+
+# Which of x, y, z are the profile's u and v, and the extrusion axis itself.
+AXES = {"x": (1, 2, 0), "y": (0, 2, 1), "z": (0, 1, 2)}
+DENSITY = {  # kg/mm3
+    "AL7075": 2.81e-6,
+    "AL6061": 2.70e-6,
+    "STEEL": 7.85e-6,
+    "PA12-CF": 1.10e-6,
+    "TPU": 1.20e-6,
+    "PU": 1.20e-6,
+    "ABS": 1.05e-6,
+    "RUBBER": 1.30e-6,
+}
 
 
 @dataclass
 class Op:
-    kind: str            # plate | cyl | box | poly
+    """One step in making a part: a shape that is added, or cut away."""
+
+    kind: str  # plate | cyl | box | poly
     axis: str
-    data: tuple          # plate: circles (u,v,r); cyl: (u,v,r); box: sizes; poly: points
+    data: (
+        tuple  # plate: circles (u, v, r); cyl: (u, v, r); box: (min, max) for x, y, z; poly: points
+    )
     lo: float
     hi: float
     label: str
     cut: bool = False
-    n: int = 1           # circular pattern count
-    bc: float = 0.0      # circular pattern radius
-    a0: float = 0.0      # first hole angle, degrees from +u towards +v
-    at: tuple = ()       # hole angles in degrees, for patterns that are not evenly spaced
-    turn: tuple = None   # (axis, degrees, pivot) applied last
+    n: int = 1  # circular pattern count
+    bc: float = 0.0  # circular pattern radius ("bolt circle")
+    a0: float = 0.0  # first hole angle, degrees from +u towards +v
+    at: tuple = ()  # hole angles in degrees, for patterns that are not evenly spaced
+    turn: tuple = None  # (axis, degrees, pivot) applied last
 
 
 @dataclass
 class Part:
+    """A part: how it is made, and every place it is used."""
+
     id: str
     name: str
     mat: str
-    link: str
+    link: str  # the frame it is fixed to
     ops: list
-    loc: tuple = (0, 0, 0)       # placement of the part origin in the link frame, mm
-    rot: tuple = (0, 0, 0)       # XYZ Euler, degrees (Blender order XYZ)
-    more: list = field(default_factory=list)   # further placements (link, loc, rot)
-    mass: float = None           # kg, bought-in parts only
+    loc: tuple = (0, 0, 0)  # placement of the part origin in the link frame, mm
+    rot: tuple = (0, 0, 0)  # XYZ Euler, degrees (Blender order XYZ)
+    more: list = field(default_factory=list)  # further placements (link, loc, rot[, "mirror"])
+    mass: float = None  # kg, bought-in parts only
     color: str = "alu"
     note: str = ""
     make: str = "CNC"
-    sec: str = "y"               # section plane normal, through the part origin or sec_at
+    sec: str = "y"  # section plane normal, through the part origin or sec_at
     sec_at: float = 0.0
 
 
-def plate(axis, circles, lo, hi, label, **k): return Op("plate", axis, tuple(circles), lo, hi, label, **k)
-def cyl(axis, u, v, r, lo, hi, label, **k): return Op("cyl", axis, (u, v, r), lo, hi, label, **k)
-def poly(axis, pts, lo, hi, label, **k): return Op("poly", axis, tuple(pts), lo, hi, label, **k)
+# ---- shapes ----
+def plate(axis, circles, lo, hi, label, **options):
+    """A plate whose outline is a belt stretched round some circles (u, v, radius)."""
+    return Op("plate", axis, tuple(circles), lo, hi, label, **options)
 
 
-def box(x, y, z, label, **k):
+def cyl(axis, u, v, r, lo, hi, label, **options):
+    """A cylinder, or a ring of `n` of them on a circle of radius `bc`."""
+    return Op("cyl", axis, (u, v, r), lo, hi, label, **options)
+
+
+def poly(axis, pts, lo, hi, label, **options):
+    """A prism with these corner points (u, v)."""
+    return Op("poly", axis, tuple(pts), lo, hi, label, **options)
+
+
+def box(x, y, z, label, **options):
     """x, y, z are (min, max) ranges."""
-    return Op("box", "z", (x, y, z), z[0], z[1], label, **k)
+    return Op("box", "z", (x, y, z), z[0], z[1], label, **options)
 
 
 def cut(op):
+    """Remove this shape instead of adding it."""
     op.cut = True
     return op
 
 
-def hull(pts):
-    pts = sorted(set((round(x, 6), round(y, 6)) for x, y in pts))
-    def half(ps):
-        h = []
-        for p in ps:
-            while len(h) > 1 and (h[-1][0]-h[-2][0])*(p[1]-h[-2][1]) - (h[-1][1]-h[-2][1])*(p[0]-h[-2][0]) <= 1e-9:
-                h.pop()
-            h.append(p)
-        return h[:-1]
-    return half(pts) + half(pts[::-1])
+# ---- outlines ----
+def hull(points):
+    """Convex hull of 2-D points, by Andrew's monotone chain."""
+    points = sorted(set((round(x, 6), round(y, 6)) for x, y in points))
+
+    def turns_right(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) <= 1e-9
+
+    def half(ordered):
+        chain = []
+        for point in ordered:
+            while len(chain) > 1 and turns_right(chain[-2], chain[-1], point):
+                chain.pop()
+            chain.append(point)
+        return chain[:-1]
+
+    return half(points) + half(points[::-1])
 
 
-def segs(r): return 16 if r < 3 else 24 if r < 12 else 48 if r < 45 else 72
+def segments(radius):
+    """How many straight edges stand in for a circle."""
+    if radius < 3:
+        return 16
+    if radius < 12:
+        return 24
+    if radius < 45:
+        return 48
+    return 72
 
 
 def outline(op):
+    """Corner points (u, v) of a plate, poly or box."""
     if op.kind == "plate":
-        return hull([(u + r*math.cos(2*math.pi*i/s), v + r*math.sin(2*math.pi*i/s))
-                     for u, v, r in op.data for s in [segs(r)] for i in range(s)])
+        points = []
+        for u, v, r in op.data:
+            count = segments(r)
+            for i in range(count):
+                angle = 2 * math.pi * i / count
+                points.append((u + r * math.cos(angle), v + r * math.sin(angle)))
+        return hull(points)
     if op.kind == "poly":
         return list(op.data)
     (x0, x1), (y0, y1), _ = op.data
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
-def ccw(p):
-    a = sum(p[i-1][0]*p[i][1] - p[i][0]*p[i-1][1] for i in range(len(p)))
-    return p if a > 0 else p[::-1]
+def counterclockwise(points):
+    """The same outline, running counterclockwise."""
+    twice_area = sum(
+        points[i - 1][0] * points[i][1] - points[i][0] * points[i - 1][1]
+        for i in range(len(points))
+    )
+    return points if twice_area > 0 else points[::-1]
 
 
-def euler(d):
-    x, y, z = np.radians(d); c, s = np.cos, np.sin
-    Rx = np.array([[1,0,0],[0,c(x),-s(x)],[0,s(x),c(x)]]); Ry = np.array([[c(y),0,s(y)],[0,1,0],[-s(y),0,c(y)]])
-    Rz = np.array([[c(z),-s(z),0],[s(z),c(z),0],[0,0,1]])
-    return Rz @ Ry @ Rx
+def centres(op):
+    """Centre (u, v) of every cylinder in a cyl step."""
+    if op.kind != "cyl":
+        return []
+    u, v, _ = op.data
+    if op.n == 1 and not op.bc:
+        return [(u, v)]
+    angles = op.at or [op.a0 + 360 * i / op.n for i in range(op.n)]
+    return [
+        (u + op.bc * math.cos(math.radians(a)), v + op.bc * math.sin(math.radians(a)))
+        for a in angles
+    ]
+
+
+# ---- rotations ----
+def euler(degrees):
+    """Rotation matrix for XYZ Euler angles in degrees."""
+    x, y, z = np.radians(degrees)
+    cos, sin = np.cos, np.sin
+    about_x = np.array([[1, 0, 0], [0, cos(x), -sin(x)], [0, sin(x), cos(x)]])
+    about_y = np.array([[cos(y), 0, sin(y)], [0, 1, 0], [-sin(y), 0, cos(y)]])
+    about_z = np.array([[cos(z), -sin(z), 0], [sin(z), cos(z), 0], [0, 0, 1]])
+    return about_z @ about_y @ about_x
 
 
 def aim(out, cable):
     """XYZ Euler angles that point a motor's +Z along out and its +X, the cable side, along cable."""
-    z, x = np.array(out, float), np.array(cable, float); R = np.column_stack([x, np.cross(z, x), z])
-    if abs(R[2,0]) > .9999: a, c = math.atan2(-R[1,2], R[1,1]), 0.0
-    else: a, c = math.atan2(R[2,1], R[2,2]), math.atan2(R[1,0], R[0,0])
-    e = tuple(round(math.degrees(v), 6) + 0.0 for v in (a, -math.asin(max(-1, min(1, R[2,0]))), c)); assert np.allclose(euler(e), R, atol=1e-6)
-    return e
+    z, x = np.array(out, float), np.array(cable, float)
+    rotation = np.column_stack([x, np.cross(z, x), z])
+    if abs(rotation[2, 0]) > 0.9999:  # pointing straight up or down: x and z turn the same way
+        about_x, about_z = math.atan2(-rotation[1, 2], rotation[1, 1]), 0.0
+    else:
+        about_x = math.atan2(rotation[2, 1], rotation[2, 2])
+        about_z = math.atan2(rotation[1, 0], rotation[0, 0])
+    about_y = -math.asin(max(-1, min(1, rotation[2, 0])))
+    # Adding 0.0 turns -0.0 into 0.0.
+    angles = tuple(round(math.degrees(a), 6) + 0.0 for a in (about_x, about_y, about_z))
+    assert np.allclose(euler(angles), rotation, atol=1e-6)
+    return angles
 
 
-def centres(op):
-    if op.kind != "cyl": return []
-    u, v, _ = op.data
-    if op.n == 1 and not op.bc: return [(u, v)]
-    return [(u + op.bc*math.cos(math.radians(a)), v + op.bc*math.sin(math.radians(a)))
-            for a in op.at or [op.a0 + 360*i/op.n for i in range(op.n)]]
+# ---- output ----
+def _profiles(op):
+    """The closed outlines a step extrudes: one for each cylinder, else just one."""
+    if op.kind != "cyl":
+        return [counterclockwise(outline(op))]
+    radius = op.data[2]
+    count = segments(radius)
+    angles = [2 * math.pi * (k + 0.5) / count for k in range(count)]
+    return [
+        [(u + radius * math.cos(a), v + radius * math.sin(a)) for a in angles]
+        for u, v in centres(op)
+    ]
+
+
+def _forma_extrusion(op, profile):
+    """A Forma-Pipe expression for one extruded outline."""
+    # On axis y the (x, z) profile is rotated +90 about X, which maps profile v to +z and extrusion to -y.
+    lo, hi = (-op.hi, -op.lo) if op.axis == "y" else (op.lo, op.hi)
+    points = ",".join(f"({u:.4f},{v:.4f})" for u, v in profile)
+    expression = f"extrude2d([{points}],{lo:.4f},{hi:.4f})"
+    if op.axis == "y":
+        expression += " | rot(90,0,0)"
+    elif op.axis == "x":
+        expression += " | rot(90,0,90)"
+    if op.turn:
+        axis, degrees, (x, y, z) = op.turn
+        angles = ",".join(str(degrees if axis == name else 0) for name in "xyz")
+        expression += (
+            f" | move({-x:.4f},{-y:.4f},{-z:.4f}) | rot({angles}) | move({x:.4f},{y:.4f},{z:.4f})"
+        )
+    return expression
 
 
 def forma(part):
     """Forma-Pipe source for one part, in millimetres."""
-    out = []
+    lines = []
     for i, op in enumerate(part.ops):
-        profs = ([[(cu + op.data[2]*math.cos(2*math.pi*(k+.5)/s), cv + op.data[2]*math.sin(2*math.pi*(k+.5)/s))
-                   for k in range(s)] for cu, cv in centres(op) for s in [segs(op.data[2])]]
-                 if op.kind == "cyl" else [ccw(outline(op))])
-        for j, p in enumerate(profs):
-            lo, hi = (-op.hi, -op.lo) if op.axis == "y" else (op.lo, op.hi)
-            e = f"extrude2d([{','.join(f'({u:.4f},{v:.4f})' for u, v in p)}],{lo:.4f},{hi:.4f})"
-            if op.axis == "y":
-                # (x, z) profile: rotating +90 about X maps profile v to +z and extrusion to -y
-                e += " | rot(90,0,0)"
-            elif op.axis == "x":
-                e += " | rot(90,0,90)"
-            if op.turn:
-                a, d, (px, py, pz) = op.turn
-                e += (f" | move({-px:.4f},{-py:.4f},{-pz:.4f}) | rot({','.join(str(d if a == c else 0) for c in 'xyz')})"
-                      f" | move({px:.4f},{py:.4f},{pz:.4f})")
-            out.append(f"_t{i}_{j} = {e}")
-            out.append(f"p = _t{i}_{j}" if not (i or j) else f"p = p | {'cut' if op.cut else 'add'}(_t{i}_{j})")
-    return "\n".join(out) + "\n"
+        for j, profile in enumerate(_profiles(op)):
+            shape = f"_t{i}_{j}"
+            lines.append(f"{shape} = {_forma_extrusion(op, profile)}")
+            if i == j == 0:
+                lines.append(f"p = {shape}")
+            else:
+                lines.append(f"p = p | {'cut' if op.cut else 'add'}({shape})")
+    return "\n".join(lines) + "\n"
+
+
+def _number(value):
+    """A dimension to at most two decimals, without trailing zeros."""
+    text = f"{value:.2f}".rstrip("0").rstrip(".")
+    return "0" if text == "-0" else text
+
+
+def _point(values):
+    return "(" + ",".join(_number(v) for v in values) + ")"
 
 
 def describe(op):
     """Plain-language dimensions for the build table."""
-    f = lambda v: f"{v:.2f}".rstrip("0").rstrip(".").replace("-0", "0") if abs(v) < 5e-3 else f"{v:.2f}".rstrip("0").rstrip(".")
     u, v = {"x": "yz", "y": "xz", "z": "xy"}[op.axis]
-    span = f"{op.axis} {f(op.lo)} to {f(op.hi)}"
+    span = f"{op.axis} {_number(op.lo)} to {_number(op.hi)}"
     if op.kind == "cyl":
-        cu, cv, r = op.data
-        s = f"D{f(2*r)} cylinder along {op.axis.upper()}, {span}"
-        s += f"; centre {u}={f(cu)}, {v}={f(cv)}"
-        if op.bc: s += f"; {op.n} off on PCD {f(2*op.bc)}, " + (f"at {', '.join(f(a) for a in op.at)}" if op.at else f"first at {f(op.a0)}") + f" deg from +{u} to +{v}"
+        text = _describe_cylinder(op, u, v, span)
     elif op.kind == "box":
-        (x0, x1), (y0, y1), (z0, z1) = op.data
-        s = f"Box {f(x1-x0)} x {f(y1-y0)} x {f(z1-z0)}; x {f(x0)} to {f(x1)}, y {f(y0)} to {f(y1)}, z {f(z0)} to {f(z1)}"
+        size = " x ".join(_number(high - low) for low, high in op.data)
+        ranges = ", ".join(
+            f"{axis} {_number(low)} to {_number(high)}" for axis, (low, high) in zip("xyz", op.data)
+        )
+        text = f"Box {size}; {ranges}"
     elif op.kind == "plate":
-        s = f"Plate {span}; outline = hull of circles ({u},{v},R): " + " ".join(f"({f(a)},{f(b)},{f(c)})" for a, b, c in op.data)
+        circles = " ".join(_point(circle) for circle in op.data)
+        text = f"Plate {span}; outline = hull of circles ({u},{v},R): {circles}"
     elif len(op.data) > 14:
-        s = f"Toothed/curved profile, {len(op.data)} points, extruded {span}"
+        text = f"Toothed/curved profile, {len(op.data)} points, extruded {span}"
     else:
-        s = f"Prism {span}; ({u},{v}) points: " + " ".join(f"({f(a)},{f(b)})" for a, b in op.data)
-    if op.turn: s += f"; then rotate {f(op.turn[1])} deg about {op.turn[0].upper()} at ({', '.join(f(c) for c in op.turn[2])})"
-    return s
+        text = f"Prism {span}; ({u},{v}) points: " + " ".join(_point(p) for p in op.data)
+    if op.turn:
+        axis, degrees, pivot = op.turn
+        where = ", ".join(_number(c) for c in pivot)
+        text += f"; then rotate {_number(degrees)} deg about {axis.upper()} at ({where})"
+    return text
+
+
+def _describe_cylinder(op, u, v, span):
+    centre_u, centre_v, radius = op.data
+    text = (
+        f"D{_number(2 * radius)} cylinder along {op.axis.upper()}, {span}"
+        f"; centre {u}={_number(centre_u)}, {v}={_number(centre_v)}"
+    )
+    if op.bc:
+        if op.at:
+            where = f"at {', '.join(_number(a) for a in op.at)}"
+        else:
+            where = f"first at {_number(op.a0)}"
+        text += f"; {op.n} off on PCD {_number(2 * op.bc)}, {where} deg from +{u} to +{v}"
+    return text
