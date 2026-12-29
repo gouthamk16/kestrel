@@ -90,6 +90,15 @@ def box(x, y, z, label, **options):
     return Op("box", "z", (x, y, z), z[0], z[1], label, **options)
 
 
+INSIDE_CORNER = 3  # mm, the radius a 6 mm cutter leaves
+
+
+def window(axis, u, v, lo, hi, label, r=INSIDE_CORNER):
+    """Cut a rectangular opening with round corners. u, v are (min, max) ranges."""
+    corners = [(a, b, r) for a in (u[0] + r, u[1] - r) for b in (v[0] + r, v[1] - r)]
+    return cut(plate(axis, corners, lo, hi, label))
+
+
 def tube(path, r, label, **options):
     """A round cable of radius r along a smooth curve through path, a list of (x, y, z)."""
     points = tuple(tuple(float(c) for c in point) for point in path)

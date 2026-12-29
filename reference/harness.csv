@@ -1,21 +1,30 @@
 circuit,from,to,conductors,fuse,connector,route,route length mm,cut length mm
-P1 battery,battery,main switch,2 x 8 AWG silicone,100 A at the battery,XT90,BAT,104,250
-P2 bus,main switch,"contactor, fuse block",2 x 8 AWG silicone,-,M8 ring lugs,MAIN > BUS,173,300
-P3 left arm,fuse block,left J1 to J4 motors,2 x 14 AWG silicone,25 A,"XT30PB, one T-splice per motor",RING_R > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM,4311,4650
-P4 right arm,fuse block,right J1 to J4 motors,2 x 14 AWG silicone,25 A,"XT30PB, one T-splice per motor",RING_R > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM,4311,4650
+P1 battery,two packs in parallel,main switch,2 x 8 AWG silicone,"50 A, 58 V MIDI in each pack's lead","XT90 at each pack, M8 lugs",BAT,113,250
+P2 bus,main switch,"contactor, fuses",2 x 8 AWG silicone,-,M8 ring lugs,MAIN > BUS,475,600
+P3 left arm,fuses,left J1 to J4 motors,2 x 14 AWG silicone,"25 A, 80 V blade","XT30PB, one T-splice per motor",FEED > RING_R > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM,4368,4700
+P4 right arm,fuses,right J1 to J4 motors,2 x 14 AWG silicone,"25 A, 80 V blade","XT30PB, one T-splice per motor",FEED > RING_R > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM,4368,4700
 P5 left hand,left J4 splice,"left J5 to J7 motors, gripper",2 x 18 AWG silicone,10 A inline at the splice,XT30PB,j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > GRIP,1222,1400
 P6 right hand,right J4 splice,"right J5 to J7 motors, gripper",2 x 18 AWG silicone,10 A inline at the splice,XT30PB,j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > GRIP,1222,1400
-P7 lift,fuse block,lift motor,2 x 14 AWG silicone,25 A,XT30PB,RING_R > TO_WAIST > waist > COLUMN > LIFT_MOTOR,2038,2250
-P8 waist,fuse block,waist motor,2 x 14 AWG silicone,25 A,XT30PB,WAIST_MOTOR,142,250
+P7 lift,fuses,lift motor,2 x 14 AWG silicone,"25 A, 80 V blade",XT30PB,FEED > RING_R > TO_WAIST > waist > COLUMN > LIFT_MOTOR,2094,2300
+P8 waist,fuses,waist motor,2 x 14 AWG silicone,"25 A, 80 V blade",XT30PB,FEED > RING_R > WAIST_MOTOR,739,900
 P9 head,P3 at the beam,pan and tilt motors,2 x 20 AWG silicone,5 A inline,XT30PB,HEAD > head_pan > PAN,486,650
-P10-13 wheel corners,fuse block,"steer and drive motor, each corner",2 x 16 AWG silicone,"10 A each, the slip ring's limit",XT30PB,RING_L > TO_SLIP > DRIVE_MOTOR,840,1000
-P14 24 V,DC-DC,"computer, lidar, contactor coil",2 x 16 AWG,10 A,computer: its own Microfit plug,DCDC > RING_R > THOR,681,850
-"CAN 0, 1 left arm",controller,J1 to J4; J5 to J7 and gripper,2 twisted pairs 24 AWG,-,GH1.25 2-pin; 120 ohm at both ends,RT_CAN > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM > j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > GRIP,5071,5450
-"CAN 2, 3 right arm",controller,J1 to J4; J5 to J7 and gripper,2 twisted pairs 24 AWG,-,GH1.25 2-pin; 120 ohm at both ends,RT_CAN > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM > j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > GRIP,5071,5450
-CAN 4 body,controller,"waist, lift, pan, tilt",1 twisted pair 24 AWG,-,GH1.25 2-pin; 120 ohm at both ends,RT_CAN > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > HEAD > head_pan > PAN,2725,3000
-"CAN 5, 6 wheels",controller,front corners; rear corners,2 twisted pairs 24 AWG,-,through each slip ring,RT_CAN > RING_R > TO_SLIP > DRIVE_MOTOR,1019,1200
-USB cameras,computer,powered USB 3 hub in the shoulder beam,1 active USB 3 cable,-,USB-C,THOR > RING_R > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE,2773,3050
+P10-13 wheel corners,fuses,"steer and drive motor, each corner",2 x 16 AWG silicone,"10 A, 80 V blade, the slip ring's limit",XT30PB,FEED > RING_R > RING_L > TO_SLIP > DRIVE_MOTOR,1474,1650
+P14 DC-DC,fuses,DC-DC,2 x 16 AWG,"10 A, 80 V blade",screw terminals,DCDC,84,200
+P15 24 V,DC-DC,24 V terminals,2 x 14 AWG,"10 A, the DC-DC's own limit",screw terminals,DCDC > FEED > RING_R > RING_L > CONTROL,1360,1550
+P16 computer,24 V terminals,"computer, CAN adapter",2 x 16 AWG,8 A,computer: its own Microfit plug,CONTROL > RING_L > THOR,750,900
+P17 brake chopper,fuses,"chopper, then brake resistor",2 x 14 AWG silicone,none: it must stay connected while the motors brake,screw terminals,FEED > RING_R > RING_L > CHOPPER > RESISTOR,1223,1400
+P18 charging,charge socket,charge leads of both packs,2 x 14 AWG,10 A inline,XT60,CHARGE,170,300
+"CAN 0 left arm, head",CAN adapter,left J1 to J4; pan and tilt,1 twisted pair 24 AWG,-,GH1.25 2-pin; 120 ohm at both ends,RT_CAN > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM,3843,4150
+CAN 1 left hand,CAN adapter,left J5 to J7 and gripper,1 twisted pair 24 AWG,-,GH1.25 2-pin; 120 ohm at both ends,RT_CAN > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM > j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > GRIP,5065,5450
+"CAN 2, 3 right arm",CAN adapter,right J1 to J4; J5 to J7 and gripper,2 twisted pairs 24 AWG,-,GH1.25 2-pin; 120 ohm at both ends,RT_CAN > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE > CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM > j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > GRIP,5065,5450
+"CAN 4 front wheels, waist",CAN adapter,"front corners, waist",1 twisted pair 24 AWG,-,through each slip ring,RT_CAN > RING_R > TO_SLIP > DRIVE_MOTOR,930,1100
+"CAN 5 rear wheels, lift",CAN adapter,"rear corners, lift",1 twisted pair 24 AWG,-,through each slip ring,RT_CAN > TO_WAIST > waist > COLUMN > LIFT_MOTOR,1570,1750
+USB CAN,computer,CAN adapter,USB 2,-,USB-A,THOR > RING_L > RING_R > RT_CAN,1076,1250
+USB cameras,computer,powered USB 3 hub in the shoulder beam,"1 active USB 3 cable, 5 m",-,"USB-C, screw lock",THOR > RING_R > TO_WAIST > waist > COLUMN > lift > OVER_CARRIAGE,2689,2950
 USB head,hub,head camera D455,USB 3 passive,-,"USB-C, screw lock",HEAD > head_pan > PAN > head_tilt > HEAD_CAMERA,633,800
 USB hands,hub,"wrist camera D405, each arm","USB 3 passive, high-flex",-,"USB-C, screw lock",CROSS > SHOULDER > j1 > YOKE > j2 > ROOT > j3 > UPPER_ARM > j4 > ELBOW > j5 > FOREARM > j6 > WRIST > j7 > HAND_CAMERA,2901,3150
-ETH lidar,computer,lidar,"Cat 5e, 4 cores, and 24 V",2 A,M12,THOR > RING_L > LIDAR,634,800
-S1 emergency stop,DC-DC,"stop button, contactor coil",2 x 22 AWG,2 A,"screw terminals, two contacts in series",ESTOP,79,200
+ETH lidar,computer,lidar,"Cat 5e, 4 cores, and 24 V",2 A,M12,THOR > RING_L > RING_R > LIDAR,1128,1300
+SER IMU,computer,IMU,"RS-232 with 5 V, 4 cores, and its USB converter",-,the maker's own cable,THOR > RING_L > RING_R > LIDAR,1128,1300
+S1 stop buttons,safety relay,"stop button and wireless receiver, in series",4 x 22 AWG,2 A,"screw terminals, two contacts in each",CONTROL > RING_L > ESTOP > WIRELESS,948,1100
+S2 lift brake,"safety relay, delayed contact",lift brake,2 x 20 AWG,2 A,screw terminals; suppressor across the coil,CONTROL > RING_L > RING_R > TO_WAIST > waist > COLUMN > LIFT_BRAKE,2967,3250
+S3 end switches,computer,upper and lower end switch,3 x 26 AWG each,-,M8 3-pin,THOR > RING_L > RING_R > TO_WAIST > waist > COLUMN > SWITCH_LOW > SWITCH_HIGH,2521,2750

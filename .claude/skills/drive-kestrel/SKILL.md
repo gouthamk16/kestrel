@@ -89,6 +89,7 @@ Remember the hand height at the grip. You need it to put the object down.
 
 - *Out of reach:* the note often names a place to stand or a lift height. Otherwise roll the base 5 to 10 cm, change the lift, or try pitch 0.6 to 1.2.
 - *Would touch the house or itself:* raise the hand first, go round, or move the other arm home. If the hands are so close that every hand move is refused, turn one shoulder out with `move_joints`: raise `left_j2` or `right_j2` by 0.4.
+- *Stopped: ... would touch ...:* two parts of the robot came too close, often because both arms or the lift moved at once. Move the named arm away, then try again. With the lift low, bend the elbows before you let an arm hang.
 - *Cannot follow a straight line:* go by way of a point in between. High above the surface, with nothing loose near, `arc=true` is fine. Never use it for the last move onto an object: the hand swings wide and dips on the way.
 - *Things fell over while driving:* a hand was low over the surface. Raise it above 1.0 m, or go home, before the base moves. Do not lower the lift while you hold something over a table.
 - Two hands means two objects per trip.

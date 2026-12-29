@@ -11,6 +11,7 @@ import build
 import kinematics
 import performance
 import robot
+import screws
 from draw import PART_COLORS
 
 OUT = os.path.join("..", "reference")
@@ -364,7 +365,11 @@ def main():
     os.makedirs(f"{OUT}/stl", exist_ok=True)
     write_glb(solids, f"{OUT}/KESTREL.glb")
     write_urdf(solids, f"{OUT}/kestrel.urdf")
-    made = {part.id for part in robot.ALL_PARTS if not build.is_cable(part)}
+    made = {
+        part.id
+        for part in robot.ALL_PARTS
+        if not build.is_cable(part) and not screws.is_screw(part.id)
+    }
     for name in os.listdir(f"{OUT}/stl"):
         if name.removesuffix(".stl") not in made:  # a part that no longer exists
             os.remove(f"{OUT}/stl/{name}")

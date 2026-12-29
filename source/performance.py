@@ -19,6 +19,9 @@ GRAVITY = 9.81
 RPM = np.pi / 30  # rad/s
 
 
+BATTERY_ENERGY = 1386  # Wh, both packs together (13S 5P twice, 5.92 Ah at 3.6 V per cell)
+
+
 # ---- motors ----
 class Motor(NamedTuple):
     rated: float  # N m
@@ -753,14 +756,17 @@ def system(robot_links, job):
     total_mass = sum(link.mass for link in robot_links.values())
     history = _load_swing("ground_nominal")
     swing_power = (history[:, 4:7] * history[:, 7:10]).sum(1)
-    usable_energy = 48 * 30 * 0.85  # Wh
+    usable_energy = BATTERY_ENERGY * 0.85  # Wh
+    # The fullest bus: four arm motors at 500 Hz and the two of the head at 100 Hz, or five motors at 500 Hz. Each
+    # motor takes one frame out and one back.
+    frames_per_second = max(2 * (4 * 500 + 2 * 100), 2 * 5 * 500)
     result = dict(
         mass=total_mass,
         lift=_lift_figures(robot_links),
         jaw=_jaw_figures(robot_links),
         base=_base_figures(total_mass),
         swing_peak_mech_W=float(swing_power.max()),
-        can_load=8 * 500 * 150e-6,  # frames per cycle x cycles per second x seconds per frame
+        can_load=frames_per_second * 150e-6,  # x seconds per frame
         usable_Wh=usable_energy,
         runtime_h={f"{power} W": round(usable_energy / power, 1) for power in (200, 350, 600)},
     )

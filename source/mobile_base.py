@@ -35,6 +35,7 @@ BELT_CENTRES = 100  # steer motor to steer axis: 5MGT-400 belt on two 40T pulley
 MOTOR_OFFSET = BELT_CENTRES / math.sqrt(2)  # the steer motor stands at (-offset, -offset)
 STEER_OUTPUT = 254  # height of the steer motor's output face
 POST_CIRCLE, POST_ANGLES = 57, (45, 165, 285)  # guard posts round the steer axis
+BOLT_ANGLES = tuple(angle for angle in range(5, 360, 40) if angle not in POST_ANGLES)
 FORK_BOLTS = (-10, -30, -50)  # x
 
 
@@ -90,6 +91,13 @@ def bought_for_corners(id, name, ops, mass, color, **options):
     buy(id, name, FIXED_LINKS[0], ops, mass, color, **places, **options)
 
 
+# The side panels under the side shelves, for the left one.
+PANEL_BACK, PANEL_FACE = 182, 185  # y
+RAIL_FRONT = PANEL_FACE + 7.5  # y of the DIN rail's outer face
+RAIL_Z = 131  # height of the DIN rails' middle
+SWITCH_Y, SWITCH_Z = -91, 242  # main switch at the rear
+CHARGE_Z = 284  # height of the charge socket
+
 TURNED_COPY = ("base", (0, 0, 0), (0, 0, 180))  # a second one on the opposite side
 
 
@@ -114,7 +122,7 @@ def steer_motor_slots():
     """Slots in the deck for the screws under each steer motor, along the belt."""
     circle = MOTORS["RS02"].rear.circle
     angles = holes("RS02", "steer", "rear", 0, 0, 1, 0, 1, "").at
-    label = "steer motor slot for an M3 screw, 3 mm of belt tension travel"
+    label = "steer motor, M3 clear, slot for 3 mm of belt tension"
     slots = []
     for (axis_x, axis_y), turn in zip(STEER_AXES, CORNER_TURNS):
         motor_x, motor_y = turned(-MOTOR_OFFSET, -MOTOR_OFFSET, turn)
@@ -138,6 +146,8 @@ def add_frame():
     add_battery_cradle()
     add_shelves()
     add_sensor_stand()
+    add_side_panel()
+    add_brackets()
     add_bumper()
 
 
@@ -214,19 +224,19 @@ def add_chassis_plate():
 
 def add_battery_cradle():
     windows = [
-        cut(box((x, x + 75), both_sides(side, 12, 68), (60, 70), "window"))
-        for x in (-135, -50)
+        cut(box((x, x + 75), both_sides(side, 12, 76), (60, 70), "window"))
+        for x in (-135, -50, 35)
         for side in (1, -1)
     ]
     straps = [
-        box((x - 20, x + 20), both_sides(side, 83, 86), (62, DECK_UNDERSIDE), "side strap")
+        box((x - 20, x + 20), both_sides(side, 89, 92), (62, DECK_UNDERSIDE), "side strap")
         for x in STRAPS
         for side in (1, -1)
     ]
     feet = [
         box(
             (x - 20, x + 20),
-            both_sides(side, 83, 112),
+            both_sides(side, 89, 112),
             (DECK_UNDERSIDE - 3, DECK_UNDERSIDE),
             "strap foot",
         )
@@ -239,10 +249,10 @@ def add_battery_cradle():
         "AL6061",
         "base",
         [
-            box((-248, 88), (-86, 86), (62, 65), "floor"),
+            box((-249, 125), (-92, 92), (62, 65), "floor"),
             *windows,
-            box((-248, -245), (-86, 86), (62, 100), "rear lip"),
-            box((85, 88), (-86, 86), (62, 100), "front lip"),
+            box((-249, -246), (-92, 92), (62, 100), "rear lip"),
+            box((122, 125), (-92, 92), (62, 100), "front lip"),
             *straps,
             *feet,
             *[
@@ -253,8 +263,8 @@ def add_battery_cradle():
         color="dark",
         make="sheet, bent + welded",
         sec="y",
-        note="Open on all sides, so the pack, its labels and its leads stay in view. "
-        "Undo eight bolts and the pack drops out.",
+        note="Open on all sides, so both packs, their labels and their leads stay in view. "
+        "Undo eight bolts and the packs drop out.",
     )
 
 
@@ -297,7 +307,7 @@ def add_shelves():
         color="dark",
         make="laser cut",
         sec="x",
-        note="Left: computer. Right: DC-DC converter and motor controller. Same part both sides.",
+        note="Left: computer. Right: CAN adapter. A side panel hangs under each. Same part both sides.",
     )
     part(
         "BS-04",
@@ -328,7 +338,7 @@ def add_shelves():
         color="dark",
         make="laser cut",
         sec="y",
-        note="Front: lidar and brake resistor. Rear: contactor, fuses and emergency stop. Same part both ends.",
+        note="Front: lidar, brake resistor and IMU. Rear: main switch, contactor and stop receiver. Same part both ends.",
     )
 
 
@@ -359,6 +369,110 @@ def add_sensor_stand():
         sec="y",
         note="Front one carries the lidar, rear one the emergency stop. "
         "Drill the top to the device's own hole pattern.",
+    )
+
+
+def add_side_panel():
+    """The plate under each side shelf that carries what hangs between the wheels."""
+    part(
+        "BS-09",
+        "Side panel",
+        "AL6061",
+        "base",
+        [
+            box((-94, 94), (PANEL_BACK, PANEL_FACE), (66, 208), "panel"),
+            box((-94, 94), (PANEL_BACK, 212), (205, 208), "top flange"),
+            *[
+                box(both_sides(side, 91, 94), (160, PANEL_BACK), (66, 192), "stiffening return")
+                for side in (1, -1)
+            ],
+            *[
+                cut(cyl("z", x, 200, 2.25, 203, 212, "device grid from below, M4 clear"))
+                for x in (-84, -28, 28, 84)
+            ],
+            *[
+                cut(cyl("y", x, RAIL_Z, 1.65, 175, 190, "DIN rail, M4 tapped through"))
+                for x in (-75, 75)
+            ],
+            *[
+                cut(
+                    plate("y", [(side * 48, 193, 7), (side * 66, 193, 7)], 175, 190, "cable window")
+                )
+                for side in (1, -1)
+            ],
+        ],
+        more=[TURNED_COPY],
+        color="dark",
+        make="bent sheet",
+        sec="x",
+        note="Left: stop relay, precharge and 24 V terminals outside, brake chopper inside. "
+        "Right: DC-DC converter and fuses. Undo four screws from below to take a panel off. "
+        "Same part both sides.",
+    )
+
+
+def add_brackets():
+    """The two brackets at the rear, for the main switch and for the wireless stop receiver."""
+    part(
+        "BS-10",
+        "Main switch bracket",
+        "AL6061",
+        "base",
+        [
+            box((-291, -288), (-122, -60), (212, 304), "panel"),
+            box((-291, -225), (-122, -60), (212, 215), "foot"),
+            cut(cyl("x", SWITCH_Y, SWITCH_Z, 12.5, -295, -280, "main switch D25")),
+            *[
+                cut(cyl("x", SWITCH_Y + dy, SWITCH_Z, 2.75, -295, -280, "main switch, M5 clear"))
+                for dy in (-24, 24)
+            ],
+            cut(
+                box(
+                    (-295, -280),
+                    (SWITCH_Y - 8, SWITCH_Y + 8),
+                    (CHARGE_Z - 4.2, CHARGE_Z + 4.2),
+                    "charge socket XT60E",
+                )
+            ),
+            *[
+                cut(cyl("x", SWITCH_Y + dy, CHARGE_Z, 1.25, -295, -280, "charge socket, M3 tapped"))
+                for dy in (-12.5, 12.5)
+            ],
+            *[
+                cut(cyl("z", -234, y, 2.25, 205, 220, "device grid, M4 clear, low head"))
+                for y in (-70, -98)
+            ],
+        ],
+        color="dark",
+        make="bent sheet",
+        sec="y",
+        sec_at=SWITCH_Y,
+        note="The switch key and the charge socket face the rear.",
+    )
+    part(
+        "BS-11",
+        "Stop receiver bracket",
+        "AL6061",
+        "base",
+        [
+            box((-203, -200), (56, 121), (212, 340), "back"),
+            box((-291, -200), (56, 121), (212, 215), "foot"),
+            *[
+                cut(cyl("z", x, y, 2.25, 205, 220, "device grid, M4 clear, low head"))
+                for x in (-206 - 28, -206 - 56)
+                for y in (70, 98)
+            ],
+            *[
+                cut(box((-210, -190), (y, y + 4), (z, z + 22), "strap slot"))
+                for y in (59, 114)
+                for z in (238, 298)
+            ],
+        ],
+        color="dark",
+        make="bent sheet",
+        sec="y",
+        sec_at=88,
+        note="Two straps hold the receiver upright, so that its antenna is clear of the metal.",
     )
 
 
@@ -592,7 +706,8 @@ def add_steer_drive():
             cyl("z", 0, 0, 48, 208, 230, "barrel"),
             cut(cyl("z", 0, 0, 40, 200, 224, "RB5013 seat D80 H7, open below")),
             cut(cyl("z", 0, 0, 35, 222, 232, "lip bore")),
-            cut(cyl("z", 0, 0, 2.75, 200, 220, "deck bolt, M5 clear", n=9, bc=57, a0=5)),
+            cut(cyl("z", 0, 0, 2.75, 200, 220, "deck bolt, M5 clear", n=6, bc=57, at=BOLT_ANGLES)),
+            cut(cyl("z", 0, 0, 2.75, 200, 220, "guard post stud D5.5", n=3, bc=57, at=POST_ANGLES)),
             cut(cyl("z", motor_x, motor_y, 43, 200, 216, "room for the steer motor foot to slide")),
         ],
         color="dark",
@@ -774,22 +889,40 @@ def add_corner_components():
 
 
 def add_electronics():
+    add_batteries()
     add_computer()
-    add_power_supply()
+    add_right_panel_devices()
+    add_left_panel_devices()
     add_power_switching()
     add_sensors()
 
 
-def add_computer():
+def on_rail(side, left, width, height, depth, z=RAIL_Z):
+    """The box of a device on a DIN rail. side: 1 for the left panel, -1 for the right."""
+    return box(
+        (left, left + width),
+        both_sides(side, RAIL_FRONT, RAIL_FRONT + depth),
+        (z - height / 2, z + height / 2),
+        f"{width} x {height} x {depth}",
+    )
+
+
+def add_batteries():
     buy(
         "EL-BAT",
-        "Battery 13S 48 V 30 Ah",
+        "Battery EM3ev Jumbo Shark 48 V",
         "base",
-        [box((-245, 85), (-80, 80), (66, 186), "pack 330 x 160 x 120")],
-        10.0,
+        [box((-246, 122), (-44, 44), (66, 179), "pack 368 x 88 x 113")],
+        4.0,
         "accent",
-        note="Slot for a pack up to 330 x 160 x 125. Measure yours before bending the cradle.",
+        loc=(0, 44.5, 0),
+        more=[("base", (0, -44.5, 0), (0, 0, 0))],
+        note="The 13S5P version, 14.8 Ah and 40 A. Two packs in parallel. Charge both fully before joining them. "
+        "A 50 A, 58 V MIDI fuse sits in each pack's lead.",
     )
+
+
+def add_computer():
     bottom = SHELF_TOP + 5  # leaves room under the computer for the clip screws
     buy(
         "EL-THOR",
@@ -809,7 +942,8 @@ def add_computer():
         ],
         1.86,
         "motor",
-        note="Runs from the 24 V rail (its input takes 9 to 28 V, 8 A at most).",
+        note="Runs from the 24 V rail (its input takes 9 to 28 V, 8 A at most). "
+        "It also runs the 500 Hz motor loop, through the CAN adapter.",
     )
     part(
         "EL-CLIP",
@@ -830,45 +964,128 @@ def add_computer():
         sec="x",
         note="Two outer clips and a strap hold the computer. The kit has no published mounting holes.",
     )
+    buy(
+        "EL-CAN",
+        "CAN adapter PEAK PCAN-USB X6",
+        "base",
+        [
+            box((-60, 110), (-291, -198), (212, 277), "170 x 93 x 65"),
+            *[
+                box((x, x + 18), (-198, -182), (z, z + 12), "CAN plug D-Sub 9")
+                for x in (-42, 16, 74)
+                for z in (224, 252)
+            ],
+        ],
+        0.55,
+        "accent",
+        note="The isolated version, IPEH-004064. Six CAN buses on one USB port, with a driver in the Linux kernel. "
+        "Four brackets come with it; drill them to the shelf's M4 grid.",
+    )
 
 
-def add_power_supply():
+def add_right_panel_devices():
+    """The 24 V supply and the fuses."""
     buy(
         "EL-DIN",
-        "DIN rail TS35 x 130",
+        "DIN rail TS35 x 180",
         "base",
-        [box((-128, 2), (-253, -218), (212, 219.5), "rail 35 x 7.5")],
-        0.04,
+        [
+            box((-90, 90), (PANEL_FACE, RAIL_FRONT), (RAIL_Z - 17.5, RAIL_Z + 17.5), "35 x 7.5"),
+            cut(
+                box(
+                    (-91, 91),
+                    (PANEL_FACE + 1, RAIL_FRONT + 1),
+                    (RAIL_Z - 12.5, RAIL_Z + 12.5),
+                    "channel",
+                )
+            ),
+            *[cut(cyl("y", x, RAIL_Z, 2.25, 180, 190, "panel, M4 clear")) for x in (-75, 75)],
+        ],
+        0.055,
         "steel",
+        more=[TURNED_COPY],
         sec="x",
     )
     buy(
         "EL-DCDC",
-        "DC-DC 48 V to 24 V, 240 W (DDR-240C-24)",
+        "DC-DC Mean Well DDR-240C-24",
         "base",
-        [
-            box((-125.2, 0), (-292.5, -179), (219.5, 259.5), "125.2 x 113.5 x 40"),
-            *[cut(box((x, x + 4), (-285, -190), (256, 262), "vent")) for x in range(-115, -8, 12)],
-        ],
+        [on_rail(-1, 48, 40, 125.2, 113.5)],
         0.75,
         "accent",
-        note="One 24 V rail feeds the computer and the lidar. 9 A below 43 V in, 10 A above.",
+        note="48 V to 24 V, 240 W. One 24 V rail feeds the computer, lidar, CAN adapter and stop circuit. "
+        "9 A below 43 V in, 10 A above.",
     )
     buy(
-        "EL-RT",
-        "Slot: motor controller, 7 CAN",
+        "EL-FUSE",
+        "Fuse terminal Phoenix PT 6-FSI/C (3212166)",
         "base",
-        [
-            box((4, 132), (-292, -182), (212, 262), "slot 128 x 110 x 50"),
-            *[
-                cut(box((x, x + 11), (-300, -288), (222, 234), "CAN connector"))
-                for x in range(14, 14 + 7 * 17, 17)
-            ],
-        ],
-        0.6,
+        [on_rail(-1, 0, 8.2, 74.1, 45.5)],
+        0.03,
         "accent",
-        note="Reserved space on the M4 grid. No product is chosen yet: "
-        "it needs seven 1 Mbit/s CAN ports and a 500 Hz loop.",
+        loc=(-62, 0, 0),
+        more=[("base", (-62 + 8.2 * i, 0, 0), (0, 0, 0)) for i in range(1, 9)],
+        note="Nine: two arms, lift, waist, four wheel corners, DC-DC. "
+        "Littelfuse FKS blade fuses rated 80 V DC; car fuses are rated 32 V only.",
+    )
+
+
+def add_left_panel_devices():
+    """The stop relay, the precharge parts, the 24 V terminals and the brake chopper."""
+    buy(
+        "EL-RELAY",
+        "Safety relay Pilz PNOZ s5 (750105)",
+        "base",
+        [on_rail(1, -11, 22.5, 98, 120)],
+        0.22,
+        "accent",
+        note="Its two instant contacts ask the computer to brake. "
+        "Its two delayed contacts, set to 2 s, then drop the contactor and the lift brake.",
+    )
+    buy(
+        "EL-TIMER",
+        "On-delay timer Finder 80.11",
+        "base",
+        [on_rail(1, 16, 17.5, 90, 62)],
+        0.09,
+        "accent",
+        note="Closes the main contactor 1 s after the precharge contactor.",
+    )
+    buy(
+        "EL-PRE",
+        "Precharge contactor Finder 22.32.0.024",
+        "base",
+        [on_rail(1, 34, 17.5, 85, 60)],
+        0.13,
+        "accent",
+        note="Fills the motors' capacitors through 22 ohm before the main contactor closes.",
+    )
+    buy(
+        "EL-24V",
+        "24 V terminals, Phoenix PT 2,5 x 8",
+        "base",
+        [on_rail(1, -60, 41.6, 48.5, 35)],
+        0.06,
+        "alu",
+    )
+    buy(
+        "EL-CHOP",
+        "Brake chopper maxon DSR 70/30 (235811)",
+        "base",
+        [box((-90, 90), (156, PANEL_BACK), (80, 183), "180 x 103 x 26")],
+        0.50,
+        "accent",
+        note="Set to 56 V: it burns off what the motors feed back when they brake, "
+        "before they trip at 60 V. Drill the panel to its flange, M4.",
+    )
+    buy(
+        "EL-NEG",
+        "Negative busbar Blue Sea 2301, 150 A",
+        "base",
+        [box((-71.5, 71.5), (-PANEL_BACK, -PANEL_BACK + 35), (84, 116), "143 x 32 x 35")],
+        0.20,
+        "steel",
+        note="On the inside of the right panel. Every return wire ends here; it is not joined to the frame.",
     )
 
 
@@ -883,33 +1100,58 @@ def add_power_switching():
         ],
         0.43,
         "motor",
-        note="The emergency stop opens its coil and takes 48 V off every motor.",
+        note="Takes 48 V off every motor, two seconds after a stop button is pressed.",
     )
     buy(
-        "EL-FUSE",
-        "Slot: fuse block, 8 way",
+        "EL-SWITCH",
+        "Main switch Albright ED125LB-4, key lock",
         "base",
         [
-            box((-290, -186), (60, 122), (212, 248), "slot 104 x 62 x 36"),
-            *[cyl("z", -278 + 11.5 * i, 91, 4, 248, 252, "fuse") for i in range(8)],
+            box(
+                (-288, -245),
+                (SWITCH_Y - 27.5, SWITCH_Y + 27.5),
+                (SWITCH_Z - 21.5, SWITCH_Z + 21.5),
+                "body 55 x 43 x 43",
+            ),
+            *[cyl("x", SWITCH_Y + dy, SWITCH_Z, 4, -245, -226, "terminal M8") for dy in (-16, 16)],
+            *[
+                cut(cyl("x", SWITCH_Y + dy, SWITCH_Z, 2.1, -289, -276, "bracket, M5 tapped"))
+                for dy in (-24, 24)
+            ],
+            cyl("x", SWITCH_Y, SWITCH_Z, 12, -298, -288, "neck D24"),
+            cyl("x", SWITCH_Y, SWITCH_Z, 20, -328, -298, "key D40"),
         ],
-        0.30,
-        "accent",
-        note="One fuse for each arm, the lift, the waist and head, and each wheel corner.",
+        0.377,
+        "red",
+        note="125 A at up to 96 V DC. A padlock holds it off while you work on the robot.",
     )
     buy(
-        "EL-CHOP",
-        "Slot: precharge and brake chopper",
+        "EL-CHARGE",
+        "Charge socket XT60E, panel mount",
         "base",
-        [box((196, 290), (60, 122), (212, 252), "slot 94 x 62 x 40")],
-        0.35,
+        [
+            box((-294, -291), (SWITCH_Y - 16, SWITCH_Y + 16), (CHARGE_Z - 6, CHARGE_Z + 6), "face"),
+            box((-291, -272), (SWITCH_Y - 8, SWITCH_Y + 8), (CHARGE_Z - 4, CHARGE_Z + 4), "body"),
+            *[
+                cut(cyl("x", SWITCH_Y + dy, CHARGE_Z, 1.75, -296, -290, "bracket, M3 clear"))
+                for dy in (-12.5, 12.5)
+            ],
+        ],
+        0.01,
         "accent",
-        note="Limits inrush when the contactor closes, "
-        "and clamps the bus at 56 V when the motors brake: they trip at 60 V.",
+        note="For the packs' own 54.6 V charger. Wired to the charge leads of both packs.",
+    )
+    buy(
+        "EL-PRERES",
+        "Precharge resistor 22 ohm 50 W",
+        "base",
+        [box((-214, -186), (-116, -66), (212, 228), "50 x 28 x 16")],
+        0.035,
+        "alu",
     )
     buy(
         "EL-RES",
-        "Brake resistor 100 W",
+        "Brake resistor 5 ohm 100 W",
         "base",
         [
             box((195, 290), (-24, 24), (212, 238), "95 x 48 x 26"),
@@ -917,17 +1159,20 @@ def add_power_switching():
         ],
         0.30,
         "alu",
+        note="Takes the heat of long braking off the chopper. Gets hot.",
     )
     buy(
-        "EL-ISO",
-        "Slot: main switch and charge socket",
+        "EL-WSTOP",
+        "Wireless stop receiver FORT VSC-006",
         "base",
         [
-            box((-290, -186), (-122, -60), (212, 262), "slot 104 x 62 x 50"),
-            cyl("x", -91, 238, 14, -304, -290, "knob"),
+            box((-284, -203), (57, 121), (218, 368), "150 x 81 x 64"),
+            cyl("z", -244, 88, 5, 368, 458, "antenna"),
         ],
-        0.30,
-        "red",
+        0.454,
+        "motor",
+        note="Its two contacts sit in the same loop as the stop button on the robot. "
+        "The hand-held button comes with it.",
     )
 
 
@@ -935,11 +1180,12 @@ def add_sensors():
     """The IMU, and what stands on the two sensor stands."""
     buy(
         "EL-IMU",
-        "Slot: IMU",
+        "IMU VectorNav VN-100 Rugged",
         "base",
-        [box((215, 255), (-118, -78), (212, 226), "slot 40 x 40 x 14")],
-        0.05,
+        [box((217, 253), (-114.5, -81.5), (212, 221), "36 x 33 x 9")],
+        0.015,
         "motor",
+        note="Drill the shelf for its two 4-40 screws, 30.8 mm apart, once you hold the part.",
     )
     buy(
         "EL-ESTOP",

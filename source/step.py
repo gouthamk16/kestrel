@@ -328,7 +328,8 @@ def write_links(folder, skipped=("W-", "CH-")):
 
 def is_made(part):
     """Whether we make the part, so that it needs a STEP file. Bought parts and cables do not."""
-    return part.mat not in ("BUY", "CABLE") and not part.id.startswith("W-")
+    is_harness = part.mat == "CABLE" or part.id.startswith("W-")
+    return part.make != "buy" and not is_harness
 
 
 def write_parts(part_ids):

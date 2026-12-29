@@ -9,7 +9,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from dsl import AXES, Part, aim, box, cut, cyl, euler, plate, poly
+from dsl import AXES, Part, aim, box, centres, cut, cyl, euler, plate, poly
 
 
 # ───────────────────────── MOTORS ─────────────────────────
@@ -198,8 +198,28 @@ def holes(motor, joint, kind, u, v, r, lo, hi, label, **options):
     )
 
 
-def mount(motor, joint, u, v, face, thickness, post=True, **options):
-    """Rear mounting for a motor whose output face is at `face`, on a plate this thick. Posts reach past the end cover to the motor's seat."""
+def slotted(step, slide):
+    """A round hole step as slots, `slide` mm longer than round in the v direction, one step for each hole."""
+    radius, half = step.data[2], slide / 2
+    return [
+        cut(
+            plate(
+                step.axis,
+                [(u, v - half, radius), (u, v + half, radius)],
+                step.lo,
+                step.hi,
+                f"{step.label}, slot for {slide:g} mm of belt tension",
+            )
+        )
+        for u, v in centres(step)
+    ]
+
+
+def mount(motor, joint, u, v, face, thickness, post=True, slide=0, **options):
+    """Rear mounting for a motor whose output face is at `face`, on a plate this thick.
+
+    Posts reach past the end cover to the motor's seat. slide: mm the motor can move along v to tension its belt.
+    """
     shape = MOTORS[motor]
     axis, sign = output_direction(joint)
     seat = face - sign * shape.seat
@@ -219,8 +239,9 @@ def mount(motor, joint, u, v, face, thickness, post=True, **options):
             **options,
         )
     )
+    screw_steps = slotted(screw_holes, slide) if slide else [screw_holes]
     if shape.seat == shape.room or not post:
-        return [screw_holes]
+        return screw_steps
 
     steps = []
     cover_depth = max(
@@ -242,7 +263,7 @@ def mount(motor, joint, u, v, face, thickness, post=True, **options):
         f"{motor} mounting post",
         **options,
     )
-    return [*steps, posts, screw_holes]
+    return [*steps, posts, *screw_steps]
 
 
 def output(motor, joint, u, v, face, thickness, relief=None, head=""):

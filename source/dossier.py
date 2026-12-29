@@ -16,6 +16,7 @@ import fasteners
 import kinematics
 import performance
 import robot
+import screws
 from sheets_parts import MATERIAL_NAMES
 
 # (title, address), cited by number: see cite().
@@ -260,12 +261,12 @@ def overview(results):
                 ],
                 [
                     "Size",
-                    "660 x 660 mm base, 1418 mm to the column cap, camera up to 1537 mm",
+                    "660 x 660 mm base, 1444 mm to the brake on the column, camera up to 1537 mm",
                     "design",
                 ],
                 [
                     "Mass",
-                    f"{mass:.1f} kg without screws and connectors. Allow about 90 kg",
+                    f"{mass:.1f} kg with screws and cables, without connectors. Allow about 92 kg",
                     "calculated",
                 ],
                 [
@@ -296,7 +297,7 @@ def overview(results):
                 ],
                 [
                     "Battery",
-                    f"48 V 30 Ah; {system['runtime_h']['350 W']} h at an assumed 350 W average",
+                    f"two 48 V packs, 29.6 Ah together; {system['runtime_h']['350 W']} h at an assumed 350 W average",
                     "calculated",
                 ],
             ],
@@ -596,7 +597,7 @@ def blender_guide():
 <li>Make one empty per frame from sheet A03 and parent them as listed. Rotate or slide only the axis shown, and add Limit Rotation or Limit Location constraints with the ranges given.</li>
 <li>Build the left arm only. For the right arm, mirror the finished meshes across Y, negate the Y of each frame origin and flip the rotation axes as sheet A03 describes.</li>
 <li>Set the two jaws as one control: jaw B follows jaw A. For the belts, use a curve with a tooth on an array; the pitch lines are on the pulley sheets.</li>
-<li>Add what the reference leaves out (section 12): screws from the schedule below, 0.3 mm edge breaks, 3 mm inside corners, cables, connectors and the brake.</li>
+<li>Add what the reference leaves out (section 12): 0.3 mm edge breaks, connectors and cable ties. The screws are separate objects named SC-size, so they can be hidden together.</li>
 <li>Check with the ready pose: J1 20, J2 10, J4 95, J6 -25 deg, lift 260 mm. It must match sheet A01.</li></ol>
 <p>Suggested order: base plate, one caster, copy to four, waist, column and lift, shoulder beam, left arm from shoulder to gripper, mirror, head, electronics, covers.</p><img src="../drawings/assembly/A01.png"><img src="../drawings/assembly/A05.png">"""
     ]
@@ -605,14 +606,14 @@ def blender_guide():
 def assembly_order():
     return [
         """<h2>8. Assembly order for real hardware</h2><ol>
-<li><b>Wheel modules, four times.</b> Bolt the four shelves to plate BS-01 first, because the belt guards sit over their corners. Press RB5013 onto stem CM-02 up to its shoulder, push both up into housing CM-03 until the bearing meets the lip, and add spacer CM-07. Fit pulley CM-08 on top: its hub clamps the bearing. Bolt the housing to the deck from above, with guard posts CM-14 in place of three of its nine bolts. Screw pulley CM-09 to the RS02, stand the motor in foot CM-04 and fix it from under the deck with six M3 x 35 screws in the slots. Put the belt on, slide the motor out to tension it, then tighten. Bolt crown CM-01 up into the stem before the wheel covers its screws. Bolt the RS06 to cheek CM-10, then rim, tyre and stub axle CM-12 to the RS06, and the cheek up into the crown. Close the fork with cheek CM-11 and its 6902 bearing. Feed the drive leads up the stem, fit the slip ring in guard CM-13, and close the guard.</li>
-<li><b>Chassis.</b> Bolt the waist RS04 to the floor of housing TS-02 from below, with its cable stub in the slot, then bolt the housing to plate BS-01. Bolt the bumper under the shelves. Hang the battery in cradle BS-02 last, from below. Everything on the shelves stays in reach.</li>
+<li><b>Wheel modules, four times.</b> Bolt the four shelves to plate BS-01 first, because the belt guards sit over their corners. Press RB5013 onto stem CM-02 up to its shoulder, push both up into housing CM-03 until the bearing meets the lip, and add spacer CM-07. Fit pulley CM-08 on top: its hub clamps the bearing. Bolt the housing to the deck from above, with guard posts CM-14 in place of three of its nine bolts. Screw pulley CM-09 to the RS02, stand the motor in foot CM-04 and fix it from under the deck with six M3 x 30 screws in the slots. Put the belt on, slide the motor out to tension it, then tighten. Bolt crown CM-01 up into the stem before the wheel covers its screws. Bolt the RS06 to cheek CM-10, then rim, tyre and stub axle CM-12 to the RS06, and the cheek up into the crown. Close the fork with cheek CM-11 and its 6902 bearing. Feed the drive leads up the stem, fit the slip ring in guard CM-13, and close the guard.</li>
+<li><b>Chassis.</b> Bolt the waist RS04 to the floor of housing TS-02 from below, with its cable stub in the slot, then bolt the housing to plate BS-01. Bolt the bumper under the shelves. Wire the two side panels BS-09 on the bench, then hang one under each side shelf with four screws. Charge both batteries fully before you join them, because unequal packs push a large current into each other. Hang them in cradle BS-02 last, from below. Everything on the shelves stays in reach.</li>
 <li><b>Waist.</b> Put ring TS-13 over the journal of TS-01, press on RB12016, and clamp it with ring TS-14 from below. Lower the turntable into TS-02 and bolt it to the RS04 through the centre recess. Tighten TS-13 through the single access hole, turning the waist 45 deg per screw.</li>
-<li><b>Column.</b> Bolt foot TS-03 to the turntable, slide in TS-04 with four spacer tubes, and fit the cross bolts. Screw the drive pulley to the lift motor before the bracket goes on the column, because the column hides those screws. Then mount rails, motor, cap, idler and springs. <b>Pin the carriage before connecting the springs</b>: they pull up with 200 N.</li>
+<li><b>Column.</b> Bolt foot TS-03 to the turntable, slide in TS-04 with four spacer tubes, and fit the cross bolts. Screw the drive pulley to the lift motor before the bracket goes on the column, because the column hides those screws. Then mount rails, motor, the lower end stops TS-17, springs and end switches. <b>Lift brake:</b> screw cap TS-08 and flange TS-16 to the column. Push shaft TS-10 in from behind, through the brake hub, the rear bearing, the keyed pulley TS-09 with its belt, and the front bearing. Bolt on the brake, set its air gap as the maker says, and check that it holds before the arms go on. <b>Pin the carriage before connecting the springs</b>: they pull up with 200 N. Fit the upper end stops last.</li>
 <li><b>Carriage.</b> Screw TS-05 to the four rail blocks first; the shoulder beam covers those screws. Then fit beam SH-01, belt clamp and neck.</li>
 <li><b>Shoulders.</b> J1 motors go onto the beam from outside, with screws from inside through the windows. Then SH-02 and the J2 motor. Bolt the J3 motor to SH-03 on the bench, because the J2 motor hides those screws, and fit SH-03 last.</li>
-<li><b>Upper arm.</b> Screw UA-01 to the J3 output before fitting the elbow motor, which hides the screws. Build the elbow hub with its bearings and pulley between UA-02 and UA-03, fit the belt, tension it, then the guard.</li>
-<li><b>Forearm and wrist.</b> Same order: FA-02 to the J5 output, motor and pulley shaft, wrist cradle, belt plate, belt, guard.</li>
+<li><b>Upper arm.</b> Screw UA-01 to the J3 output before fitting the elbow motor, which hides the screws. Build the elbow hub with its bearings and pulley between UA-02 and UA-03, with carrier UA-08 still loose, and fit the belt. Slide the motor and the carrier together to tension it, tighten both, then fit the guard.</li>
+<li><b>Forearm and wrist.</b> Same order: FA-02 to the J5 output, motor and pulley shaft, wrist cradle, belt plate, carrier FA-08, belt, guard.</li>
 <li><b>Gripper.</b> Screw posts GR-02 into WR-02 by hand with thread lock. Fit the motor, then flange GR-09 with six M4 x 8 countersunk screws, then pinion GR-03 on its three dowels and three M3 screws, then the palm plate, then the rails, which hide the post screws. Fit racks to carriers before the fingers.</li>
 <li><b>Electronics, head, covers.</b> Test every motor on the bench at low current before it goes in.</li></ol>""",
         "<h3>Belt tension, fits and tolerances</h3>",
@@ -622,10 +623,10 @@ def assembly_order():
                 ["Bearing outer seats (D24, D32, D37, D80, D150)", "H7 housing"],
                 ["Bearing journals (D15, D20, D25, D50, D120)", "h6 shaft"],
                 ["Pulley and trunnion bores (D20, D25)", "H7"],
-                ["Idler shaft D8", "h6, press 4 mm into the column, H7 in the cap"],
+                ["Brake shaft D12", "h6, with a 4 mm key for the pulley and one for the brake hub"],
                 [
                     "Elbow and wrist centre distance",
-                    "121.0 and 120.0 mm nominal. Slot the motor screw holes along the arm to tension the belt, 1.5 mm at the elbow and 1 mm at the wrist, where the motor's end cover leaves no more room; the slots are not drawn",
+                    "121.0 and 120.0 mm nominal. The motor's screw slots give 1.5 mm of belt travel at the elbow and 1 mm at the wrist, where the motor's end cover leaves no more room",
                 ],
                 [
                     "Two side plates of one arm link",
@@ -641,7 +642,7 @@ def assembly_order():
     ]
 
 
-def screw_schedule():
+def screw_schedule(bom):
     rows = [
         [
             joint.part_id,
@@ -654,10 +655,15 @@ def screw_schedule():
         ]
         for joint in fasteners.schedule()
     ]
+    screws_to_buy = [
+        [escape(row.name), row.quantity] for row in bom if screws.is_screw(row.part_id)
+    ]
     return [
         '<h2>9. Screw schedule</h2><p>Quantities are for the whole robot. "Grip" is the material under the head. Use class 12.9 socket screws at motor outputs and 8.8 or better elsewhere, with medium thread lock. Screws into motors are sized from the thread depths in the maker\'s STEP files. Do not use longer ones.</p>',
         table(["Part", "Joint", "Into", "Size", "Qty", "Grip mm", "Length mm"], rows, "small"),
-        "<p>Also needed: M3 rail screws every 20 mm (gripper) and 40 mm (lift), M5 screws clamping the spring strips, and mounting holes for the computer, lidar, stop button and boards. Mark those from the bought items.</p>",
+        "<p>Also needed: mounting holes for the computer, lidar, stop button, brake chopper, CAN adapter and IMU. Mark those from the parts once you hold them.</p>",
+        "<h3>Screws to buy</h3>",
+        table(["Screw", "Quantity"], screws_to_buy, "small"),
     ]
 
 
@@ -692,12 +698,12 @@ def safety_and_risks(results):
     touched = ", ".join(on_motors[:-1]) + " and " + on_motors[-1]
     return [
         f"""<h2>11. Safety and open risks</h2><ul>
-<li><b>Arms fall when power is lost.</b> No holding brake was found in any RobStride page read. Stopping power safely means a controlled slow stop first and power removal second, with the arms lowered. If your use cannot allow a drop, J1, J2 and J4 need brakes, which adds mass and is not in this design.</li>
-<li><b>The lift needs a brake.</b> Add a spring-applied, power-off brake of at least 5 Nm on the lift drive shaft. It is required and wired for, but not modelled. Springs hold only 200 N of the {system["lift"]["carried_kg"]:.1f} kg carried.</li>
+<li><b>Arms fall when power is lost.</b> No holding brake was found in any RobStride page read. If your use cannot allow a drop, J1, J2 and J4 need brakes, which adds mass and is not in this design. Keep people out from under raised arms.</li>
+<li><b>Emergency stop.</b> The button on the robot and the wireless one feed one safety relay. It tells the computer at once to brake the wheels and hold the arms. After 2 s it opens the contactor and lets the lift brake close. In simulation the base stops from 3 m/s in under 2 s and about 2.9 m. This relies on the computer. If it has crashed, only the motors' own CAN timeout can act in those 2 s, so set it and test on a stand what the wheels then do.</li>
+<li><b>Lift brake.</b> A spring closes it when power goes (Kendrion BFK457-08, 8 Nm). The worst load, a full hand payload with both springs broken, needs 6.0 Nm. The springs alone hold only 200 N of the {system["lift"]["carried_kg"]:.1f} kg carried. The brake holds the belt, not the carriage, so a broken belt is not covered.</li>
 <li><b>Not a collaborative robot.</b> Contact force and pressure limits for people{cite(25)} depend on tests with the finished machine. Start in <i>shared</i> mode, behind a fence for anything faster.</li>
 <li><b>Motor interfaces come from CAD, not from a motor in hand.</b> Bolt circles, thread depths, pins and seats were read from RobStride's STEP files{cite(27)}. Measure one motor of each type before cutting {touched}. Two details need care: the output threads are only 3.5 mm deep on RS04 and 3.6 mm on RS05, so the dowel pins must carry the shock loads, and the rear screws reach the motor through 13 to 17 mm posts.</li>
-<li><b>Hanging arms hit the base below 360 mm of lift.</b> Bend the elbows first. The stow pose (J1 -35, J2 5, J4 118) is clear at every height.</li>
-<li><b>Cutting power does not stop the base.</b> The wheel motors have no brakes, so at 3 m/s it would roll on. The emergency stop should first ask the controller to brake, which takes about 2 m, and open the contactor a moment later through a delay relay. That relay is not in the design yet, and one stop button at the rear is not enough: add a wireless one.</li>
+<li><b>The robot can reach itself.</b> Straight hanging arms are longer than the shoulder is high below 360 mm of lift, and the arms can reach each other. The controller's guard looks at every pose the robot could still stop in and holds the joints that would bring two parts within 10 mm. In simulation 200 random moves of the whole body made no contact. It covers planned motion with the power on, not falling arms. The stow pose (J1 -35, J2 5, J4 118) is clear at every height.</li>
 <li><b>Steering is capped at 25 rad/s</b> by software, because stock 22 mm capsule slip rings are rated for 250 to 300 rpm.</li>
 <li><b>Heat.</b> Peak torque duration is not published. The mounting posts touch the motor only around its screws, so they carry little heat away. The rated torques in section 5 assume the maker's heat sink; measure motor temperature before relying on the continuous payloads. The controller must track motor temperature and average torque.</li></ul>"""
     ]
@@ -709,17 +715,13 @@ def left_out():
         table(
             ["Left out or simplified", "Where the real detail is"],
             [
-                [
-                    "All screws, nuts, washers, dowels, spacer tubes",
-                    "section 9; holes are modelled",
-                ],
+                ["Nuts, washers, dowels, spacer tubes", "section 9; screws and holes are modelled"],
                 ["Threads", "holes are drawn at tapping size and labelled with the thread"],
-                ["Edge breaks and inside corner radii", "0.3 mm and 3 mm, sheet notes"],
+                ["Edge breaks", "0.3 mm, sheet notes"],
                 [
                     "Connectors and cable ties",
                     "cable routes and joint loops are modelled; gauges, lengths, fuses and connectors are in reference/harness.csv",
                 ],
-                ["Lift brake and end switches", "section 11"],
                 [
                     "Belt teeth; exact tooth form on pulleys",
                     "pitch, tooth count and pitch diameter on sheets; order the real profile",
@@ -736,7 +738,6 @@ def left_out():
                     "Inside of motors, bearings, rails, cameras, computer, battery",
                     "outside envelope only",
                 ],
-                ["Belt tension slots", "fit table, section 8"],
                 ["Curves are faceted (24 to 72 sides)", "radii on the sheets are exact"],
                 ["Spring strips do not change length with the lift", "sheet SP-STRIP"],
                 ["Materials are flat colours", "material per part in the list below"],
@@ -748,17 +749,65 @@ def left_out():
 def assumptions_and_checks():
     return [
         f"""<h2>13. Assumptions and checks</h2><ul><li>Assumed: rotor inertia, belt efficiency 97%, torque falling in a line to zero at no-load speed with peak limited to 80%, the average power levels, and battery usable share of 85%.</li>
-<li>Solids: all {len(robot.ALL_PARTS)} parts and cable runs are watertight single bodies, {len(build.instances())} placed copies.</li><li>Fit: solid overlap was tested for all neighbouring pairs in the zero pose. Only {len(load_analysis("interference")["overlaps"])} remain, all intended (belts on teeth and the pressed idler shaft).</li>
-<li>Screws: each clearance hole was tested for a matching thread and room for the head.</li><li>Motors: the maker's own STEP shapes were placed at all 14 distinct motor positions. Every motor screw lands on a real threaded hole within 0.1 mm, and no point of a real motor lies inside another part{cite(27)}.</li><li>Motion: each joint was swept in 2.5 to 20 unit steps against the rest of the robot, as were combinations of J4 with J5 and J6 with J7. Arm-to-arm contact in general poses was <b>not</b> swept; the controller must check it live.</li>
+<li>Solids: all {len(robot.ALL_PARTS)} parts, screws and cable runs are watertight single bodies, {len(build.instances())} placed copies.</li><li>Fit: solid overlap was tested for all neighbouring pairs in the zero pose. Only {len(load_analysis("interference")["overlaps"])} remain, all intended (belts on teeth).</li>
+<li>Screws: each clearance hole was tested for a matching thread and room for the head.</li><li>Motors: the maker's own STEP shapes were placed at all 14 distinct motor positions. Every motor screw lands on a real threaded hole within 0.1 mm, and no point of a real motor lies inside another part{cite(27)}.</li><li>Motion: each joint was swept in 2.5 to 20 unit steps against the rest of the robot, as were combinations of J4 with J5 and J6 with J7. General poses of the whole robot cannot be swept, so the controller checks them live (section 11); <code>sim/check_guard.py</code> tests that.</li>
 <li>Dynamics: the fast planar swing was fed back through a separate 3D dynamics routine. The largest torque difference was about 1e-12 Nm.</li><li>3D file: imported into Blender 4.5 without a user scene. Every part landed within 0.001 mm, at rest and with 22 joints moved.</li>
 <li>Not verified: strength by finite elements, vibration, repeatability, backlash, heat, noise, cost and supply.</li></ul>
 <p><b>First three things to test.</b> One elbow drive on a bench at 27, then 40 Nm. One caster at 3 m/s with 22 kg on it. One arm with an external speed measurement, starting at 1 m/s.</p>"""
     ]
 
 
+# Where the main bought parts were chosen from. Prices move, so check them when you order.
+TO_ORDER = [  # part, address
+    ("BK-LIFT", "https://www.kendrion.com/en/productfinder/group/product/brakes/bfk457-08"),
+    ("EL-BAT", "https://em3ev.com/shop/em3ev-48v-13s5p-jumbo-shark-ebike-battery/"),
+    ("EL-CAN", "https://phytools.com/products/pcan-usb-x6-adapter"),
+    ("EL-FUSE", "https://www.phoenixcontact.com/us/products/3212166/pdf"),
+    ("EL-CHOP", "https://www.maxongroup.com/maxon/view/product/235811"),
+    (
+        "EL-SWITCH",
+        "https://arc-components.com/ed125lb-4-albright-battery-disconnect-switch-with-key-125a-96v-maximum.html",
+    ),
+    (
+        "EL-IMU",
+        "https://www.navtechgps.com/wp-content/uploads/assets/1/7/VN100_Rugged_Dimensions-Pinout.pdf",
+    ),
+    ("EL-RELAY", "https://www.pilz.com/eshop/p/750105"),
+    (
+        "EL-WSTOP",
+        "https://www.dataspeedinc.com/app/uploads/2022/03/Dataspeed-FORT-SRC-Datasheet-072720.pdf",
+    ),
+    ("SW-LIFT", "https://uk.rs-online.com/web/p/proximity-sensors/8049353"),
+    (
+        "EL-NEG",
+        "https://www.westmarine.com/blue-sea-systems-busbar-10-screw-circuits-8-32-terminal-size-410811.html",
+    ),
+]
+
+
+def _parts_to_order(bom):
+    """Rows of (part, product, quantity, why this one, link)."""
+    row_of = {row.part_id: row for row in bom}
+    note_of = {part.id: part.note for part in robot.ALL_PARTS}
+    return [
+        [
+            part_id,
+            escape(row_of[part_id].name),
+            row_of[part_id].quantity,
+            escape(note_of[part_id]),
+            f'<a href="{escape(address)}">data</a>',
+        ]
+        for part_id, address in TO_ORDER
+    ]
+
+
 def parts_and_placement(bom):
     rows = []
     for row in bom:
+        if screws.is_screw(
+            row.part_id
+        ):  # section 9 counts them, and parts.csv has each one's place
+            continue
         placements = "<br>".join(
             f"{frame}: ({location}); ({rotation}) {flag}"
             for frame, location, rotation, flag in row.placements
@@ -782,6 +831,8 @@ def parts_and_placement(bom):
     return [
         "<h2>14. Parts and placement</h2><p>Location is in mm and rotation in degrees (XYZ order), in the parent frame. Arm parts list the left arm; quantities include the mirrored right arm. Frames are on sheet A03.</p>",
         table(headings, rows, "small"),
+        "<h3>Electrical and brake parts to order</h3><p>These were chosen from data sheets. Outer sizes are in the model; measure hole patterns on the part itself before drilling.</p>",
+        table(["Part", "Product", "Qty", "Why this one", "Source"], _parts_to_order(bom), "small"),
     ]
 
 
@@ -807,7 +858,7 @@ def content():
         speed_and_motion(results),
         blender_guide(),
         assembly_order(),
-        screw_schedule(),
+        screw_schedule(bom),
         control(),
         safety_and_risks(results),
         left_out(),
@@ -848,8 +899,12 @@ OUTPUT = os.path.abspath("../dossier/KESTREL-dossier.html")
 
 
 def drawn_parts():
-    """Parts with a sheet of their own. Cables have none."""
-    return [part for part in robot.ALL_PARTS if not build.is_cable(part)]
+    """Parts with a sheet of their own. Cables and screws have none."""
+    return [
+        part
+        for part in robot.ALL_PARTS
+        if not build.is_cable(part) and not screws.is_screw(part.id)
+    ]
 
 
 def merge_drawings(kind, bookmarks):

@@ -17,20 +17,22 @@ In the clip, Claude is driving and the insets show the head and wrist cameras. I
 | Arms | two, 7 joints each, 760 mm reach, 90 mm grippers |
 | Body | lift, waist, pan-tilt head |
 | Base | open deck on four powered casters: drives and turns in any direction, every motor in view |
-| Wiring | 20 circuits with routes, lengths, gauges, fuses and connectors |
+| Wiring | 29 circuits with routes, lengths, gauges, fuses and connectors |
 | Motors | 28, off-the-shelf RobStride units |
 | Cameras | one on the head, one on each wrist, all with depth |
-| Mass | about 90 kg |
-| Payload per arm | 1.5 kg at full reach, 3 kg at 0.62 m (calculated) |
-| Hand speed | 10.2 m/s (calculated) |
+| Mass | about 92 kg |
+| Payload per arm | 1.5 kg at 0.74 m, 3 kg at 0.60 m (calculated) |
+| Hand speed | 10.1 m/s (calculated) |
+| Battery | two 48 V packs, 29.6 Ah together |
+| Stop | button on the robot and a wireless one; a brake holds the lift when the power goes |
 
-Every part is modelled in code. No hardware has been built. Five devices are still reserved spaces with no product chosen: the motor controller, fuse block, brake chopper, main switch and IMU. The lift needs a holding brake that is not in the design yet. The full design is here:
+Every part is modelled in code, down to its 846 screws, and every bought part is a product you can order. No hardware has been built, and the arms have no brakes: they sink when the power goes. The full design is here:
 
 ![Kestrel](reference/preview.png)
 
 - **[Design document](dossier/KESTREL-dossier.pdf):** how the robot works, with motor choices, torques and speeds
 - **[Assembly drawings](drawings/KESTREL-assembly.pdf):** 17 sheets
-- **[Part drawings](drawings/KESTREL-parts.pdf):** 106 sheets, one for each part
+- **[Part drawings](drawings/KESTREL-parts.pdf):** 127 sheets, one for each part
 - **[Exact CAD](reference/step/parts):** a STEP file for each made part, for the machine shop
 - **[Cable cutting list](reference/harness.csv)**
 - **[Parts list](reference/parts.csv)**, **[3D model](reference/KESTREL.glb)**, **[STL files](reference/stl)** and **[URDF](reference/kestrel.urdf)**
@@ -38,7 +40,7 @@ Every part is modelled in code. No hardware has been built. Five devices are sti
 ## The simulation
 
 - **Physics:** [MuJoCo](https://mujoco.org), in 2 ms steps. The robot model is generated from the design, with its real masses, joint limits and motor limits.
-- **Control:** a 500 Hz controller turns each command into motor torques and never exceeds what the motors can give.
+- **Control:** a 500 Hz controller turns each command into motor torques and never exceeds what the motors can give. A guard looks ahead and stops the robot from hitting itself.
 - **Home:** two rooms joined by a doorway. For cleaning up, the second room is a kitchen with doors and a drawer that open. Furniture, objects and surfaces are [Poly Haven](https://polyhaven.com) scans, with simple hidden shapes for contact.
 - **Pictures:** MuJoCo's Filament renderer, lit by a photographed room and a sun through the windows.
 - **Real time:** the world keeps moving while the AI thinks.

@@ -1,15 +1,29 @@
 """KESTREL: every part of the robot, in millimetres. Left arm is modelled; the right arm is its mirror.
 
 Each part() call is one part, built up from the shapes in dsl.py: added in order, or cut away with
-cut(). The arms, the lift and the head are here; the base is in mobile_base.py and the wiring in harness.py.
+cut(). The arms, the lift and the head are here; the base is in mobile_base.py, the wiring in harness.py
+and the screws in screws.py.
 """
 
 import math
 
 import harness
 import mobile_base
-from components import ALL_PARTS, bearing, belt, buy, holes, motor, mount, output, part, pulley
-from dsl import box, cut, cyl, plate, poly
+import screws
+from components import (
+    ALL_PARTS,
+    bearing,
+    belt,
+    buy,
+    holes,
+    motor,
+    mount,
+    output,
+    part,
+    pulley,
+    slotted,
+)
+from dsl import box, cut, cyl, plate, poly, window
 
 # ───────────────────────── MAIN DIMENSIONS ─────────────────────────
 UPPER_ARM, FOREARM, HAND = 310, 280, 170  # shoulder to elbow to wrist to fingertips
@@ -54,8 +68,8 @@ beam_hollow = mirrored_outline((6, REAR_CORNER[1] - 12), (FRONT_CORNER[0] - 8, F
 beam = [
     poly("z", beam_outline, -62, 62, "beam body, side faces swept 20 deg"),
     cut(poly("z", beam_hollow, -54, 54, "hollow core")),
-    cut(box((-10, 12), (-60, 60), (-40, 40), "rear window (belt and wiring)")),
-    cut(box((95, 130), (-38, 38), (-38, 38), "front window")),
+    window("x", (-60, 60), (-40, 40), -10, 12, "rear window (belt and wiring)"),
+    window("x", (-38, 38), (-38, 38), 95, 130, "front window"),
     cut(cyl("z", 66, 0, 20, 50, 70, "neck wiring port")),
     cut(cyl("z", 66, 0, 2.1, 50, 70, "neck post, M5 tapped", n=6, bc=32)),
     cut(cyl("z", 60, 0, 24, -70, -50, "bottom lightening port")),
@@ -154,6 +168,43 @@ part(
     note="Symmetric about y = 0: same part both sides.",
 )
 
+# ───────────────────────── BELT TENSION IN THE ARMS ─────────────────────────
+# Each arm motor slides along the arm to tension its belt. The bearing at the far end of its pulley sits in a small
+# carrier that slides with it. The motor's end cover leaves no more room than this.
+ELBOW_BELT_SLIDE, WRIST_BELT_SLIDE = 1.5, 1.0  # mm
+CARRIER_SCREWS = dict(n=4, bc=18.5, a0=45)
+
+
+def bearing_carrier_seat(z, before, after):
+    """The opening and threads for a bearing carrier in a belt plate."""
+    return [
+        cut(cyl("y", 0, z, 15.3, before, after, "bearing carrier opening")),
+        cut(cyl("y", 0, z, 1.25, before, after, "bearing carrier, M3 tapped", **CARRIER_SCREWS)),
+    ]
+
+
+def add_bearing_carrier(id, name, link, z, face, slide):
+    """A carrier for a 6802 bearing, on the outer face of a belt plate."""
+    screws = cyl("y", 0, 0, 1.75, face - 1, face + 4, "belt plate, M3 clear", **CARRIER_SCREWS)
+    part(
+        id,
+        name,
+        "AL7075",
+        link,
+        [
+            cyl("y", 0, 0, 22, face, face + 3, "flange"),
+            cyl("y", 0, 0, 14.4, face - 6.5, face, "spigot"),
+            cut(cyl("y", 0, 0, 12, face - 7, face - 1, "6802 bearing bore, D24 H7")),
+            cut(cyl("y", 0, 0, 10, face - 7, face + 4, "journal clearance")),
+            *slotted(screws, slide),
+        ],
+        loc=(0, 0, z),
+        make="turned",
+        sec="x",
+        note="Slides with the motor when the belt is tensioned. Tighten its screws last.",
+    )
+
+
 # ───────────────────────── UPPER ARM ─────────────────────────
 ELBOW_MOTOR_Z = -189  # elbow motor axis
 part(
@@ -169,7 +220,7 @@ part(
             -128,
             "base block",
         ),
-        cut(box((-20, 20), (22, 40), (-150, -120), "lightening pocket")),
+        window("z", (-20, 20), (22, 40), -150, -120, "lightening pocket"),
         *output("RS03", "j3", 0, 0, -128, 15),
         cut(holes("RS03", "j3", "out", 0, 0, 3.75, -150, -138, "M4 head counterbore")),
         cut(cyl("z", 0, 0, 9, -150, -120, "wiring bore")),
@@ -200,11 +251,11 @@ def upper_arm_plate(lo, hi, carries_motor):
         cut(cyl("y", 0, -UPPER_ARM, 18.5, before, after, "6805 bearing bore, D37 H7")),
     ]
     if carries_motor:
-        steps += mount("RS06", "j4", 0, ELBOW_MOTOR_Z, 17, 7)
+        steps += mount("RS06", "j4", 0, ELBOW_MOTOR_Z, 17, 7, slide=ELBOW_BELT_SLIDE)
         steps.append(cut(cyl("y", 0, ELBOW_MOTOR_Z, 30, before, after, "lightening bore")))
     else:
         steps += [
-            cut(cyl("y", 0, ELBOW_MOTOR_Z, 12, before, after, "6802 bearing bore, D24 H7")),
+            *bearing_carrier_seat(ELBOW_MOTOR_Z, before, after),
             cut(
                 cyl("y", 0, ELBOW_MOTOR_Z, 8, before, after, "lightening holes", n=6, bc=30, a0=11)
             ),
@@ -233,6 +284,9 @@ part(
     "arm3",
     upper_arm_plate(47, 54, carries_motor=False),
     note="Handed.",
+)
+add_bearing_carrier(
+    "UA-08", "Elbow bearing carrier", "arm3", ELBOW_MOTOR_Z, face=54, slide=ELBOW_BELT_SLIDE
 )
 part(
     "UA-04",
@@ -314,7 +368,7 @@ part(
         cut(cyl("y", 0, 0, 7, -45, 60, "through bore")),
         cut(cyl("y", 0, 0, 2.1, 4, 20, "pulley bolt, M5 tapped 13 deep", n=6, bc=20)),
         *mount("RS02", "j5", 0, 0, -111.5, 8),
-        cut(box((-12, 12), (-22, 10), (-52, -30), "neck pocket")),
+        window("x", (-22, 10), (-52, -30), -12, 12, "neck pocket"),
         cut(cyl("z", 0, -6, 8, -70, -45, "wiring bore")),
     ],
     color="dark",
@@ -371,12 +425,12 @@ def forearm_plate(lo, hi, carries_motor):
         cut(cyl("y", 0, -FOREARM, 16, before, after, "6804 bearing bore, D32 H7")),
     ]
     if carries_motor:
-        steps += mount("RS02", "j6", 0, WRIST_MOTOR_Z, -3.5, 7)
+        steps += mount("RS02", "j6", 0, WRIST_MOTOR_Z, -3.5, 7, slide=WRIST_BELT_SLIDE)
         steps.append(cut(cyl("y", 0, WRIST_MOTOR_Z, 26, before, after, "lightening bore")))
     else:
         steps += [
-            cut(cyl("y", 0, WRIST_MOTOR_Z, 12, before, after, "6802 bearing bore, D24 H7")),
-            cut(cyl("y", 0, WRIST_MOTOR_Z, 7, before, after, "lightening holes", n=6, bc=26)),
+            *bearing_carrier_seat(WRIST_MOTOR_Z, before, after),
+            cut(cyl("y", 0, WRIST_MOTOR_Z, 6, before, after, "lightening holes", n=6, bc=29)),
         ]
     return steps + [
         *[cut(cyl("y", x, -115.5, 2.25, before, after, "base bolt, M4 clear")) for x in (20, -20)],
@@ -401,6 +455,9 @@ part(
     "arm5",
     forearm_plate(65, 72, carries_motor=False),
     note="One part number both sides.",
+)
+add_bearing_carrier(
+    "FA-08", "Wrist bearing carrier", "arm5", WRIST_MOTOR_Z, face=72, slide=WRIST_BELT_SLIDE
 )
 part(
     "FA-05",
@@ -568,7 +625,7 @@ part(
             for y in range(-70, 71, 20)
         ],
         *[
-            cut(box((-14, 14), sorted((s * 36, s * 72)), (-120, -100), "lightening window"))
+            window("z", (-14, 14), sorted((s * 36, s * 72)), -120, -100, "lightening window")
             for s in (1, -1)
         ],
     ],
@@ -794,7 +851,7 @@ part(
         *output("RS05", "tilt", 0, 0, 22, 5),
         cut(cyl("y", 0, 0, 3.5, 20, 30, "wiring bore")),
         *[cut(cyl("x", y, 0, 2.25, 25, 40, "camera screw, M4 clear")) for y in (-47.5, 47.5)],
-        cut(box((25, 40), (-30, 18), (-8, 8), "cable window")),
+        window("x", (-30, 18), (-8, 8), 25, 40, "cable window"),
     ],
     color="dark",
     sec="z",
@@ -817,6 +874,7 @@ part(
         cyl("z", 0, 0, 60, 267, 288, "bearing journal D120 h6"),
         cyl("z", 0, 0, 64, 283, 288, "inner-ring shoulder"),
         cyl("z", 0, 0, 88, 288, 298, "table"),
+        box((-91.5, -80), (-4, 4), (288, 298), "waist stop, meets the clamp ring's at 172 deg"),
         cut(cyl("z", 0, 0, 40, 273, 299, "bolt access recess")),
         *output("RS04", "waist", 0, 0, 264, 9),
         cut(cyl("z", 0, 0, 11, 260, 280, "wiring bore")),
@@ -865,6 +923,8 @@ part(
     "base",
     [
         cyl("z", 0, 0, 84, 283, 286, "ring"),
+        box((78, 91.5), (-8, 8), (283, 286), "foot of the waist stop"),
+        box((88.6, 91.5), (-8, 8), (283, 297), "waist stop"),
         cut(cyl("z", 0, 0, 70, 280, 290, "bore D140")),
         cut(
             cyl(
@@ -884,7 +944,7 @@ part(
     color="alu",
     make="turned",
     sec="y",
-    note="Fit over the turntable journal before the bearing. Tighten through the access hole, turning the waist 45 deg each time.",
+    note="Its front lug keeps the waist from winding up the cable. Fit over the turntable journal before the bearing. Tighten through the access hole, turning the waist 45 deg each time.",
 )
 part(
     "TS-14",
@@ -931,7 +991,7 @@ part(
         ],
         *[
             cut(cyl("y", x, z, 3.3, -75, 75, "column cross bolt, M6 clear"))
-            for x in (-95, -45)
+            for x in (-82, -45)
             for z in (330, 370)
         ],
     ],
@@ -939,6 +999,22 @@ part(
     make="welded + machined",
     sec="y",
 )
+# The brake sits behind the top of the column, on the shaft of the belt's upper pulley.
+BRAKE_Z = 1388
+BRAKE_FLANGE_SCREWS = dict(n=3, bc=37, a0=30)
+BRAKE_SCREWS = dict(n=3, bc=45, a0=90)  # M5 on a 90 mm circle, from the maker's drawing
+
+# The lift may go 2 mm past its working range before a switch opens, and 4 mm before it meets rubber.
+LIFT_MIDDLE = LIFT_LOWEST + LIFT_TRAVEL / 2
+FLAG_HALF, LUG_HALF = 14, 15  # half heights of the switch flag and of the carriage's spring lugs
+SWITCH_X = -76
+SWITCH_HEIGHTS = (LIFT_LOWEST - 2 - FLAG_HALF - 4, LIFT_LOWEST + LIFT_TRAVEL + 2 + FLAG_HALF + 4)
+STOP_FACE = LIFT_TRAVEL / 2 + 4 + LUG_HALF  # of the rubber, from the middle of the travel
+STOP_SCREWS_X = (-92, -74)
+STOP_SCREWS_Z = STOP_FACE + 26  # from the middle of the travel
+
+SPRING_SCREWS = ((-84, 1350), (-84, 1386))  # x, z of each cartridge's ear
+
 part(
     "TS-04",
     "Lift column",
@@ -954,7 +1030,7 @@ part(
         ],
         *[
             cut(cyl("y", x, z, 3.3, -75, 75, "foot cross bolt, M6 clear"))
-            for x in (-95, -45)
+            for x in (-82, -45)
             for z in (330, 370)
         ],
         *[
@@ -962,10 +1038,30 @@ part(
             for y in (52, -52)
             for z in (445, 515)
         ],
-        cut(box((-115, -100), (-25, 25), (420, 540), "rear service window")),
+        window("x", (-25, 25), (420, 540), -115, -100, "rear service window"),
         cut(cyl("x", 0, 545, 8, -40, -25, "lift motor cable exit")),
         cut(cyl("x", 38, 985, 12, -115, -100, "harness exit to the cable chain")),
-        cut(cyl("x", 0, 1388, 4, -40, -25, "idler shaft, D8 press")),
+        cut(cyl("x", 0, 1322, 5, -115, -100, "brake cable exit")),
+        cut(cyl("x", 0, BRAKE_Z, 7.5, -40, -25, "brake shaft clearance")),
+        cut(cyl("x", 0, BRAKE_Z, 7.5, -115, -100, "brake shaft clearance")),
+        cut(
+            cyl("x", 0, BRAKE_Z, 2.75, -115, -100, "brake flange, M5 clear", **BRAKE_FLANGE_SCREWS)
+        ),
+        *[
+            cut(cyl("y", SWITCH_X, z, 4.2, -65, -50, "end switch, M8 clearance"))
+            for z in SWITCH_HEIGHTS
+        ],
+        *[
+            cut(cyl("y", x, z, 2.1, a, b, "spring cartridge, M5 tapped"))
+            for x, z in SPRING_SCREWS
+            for a, b in ((-65, -50), (50, 65))
+        ],
+        *[
+            cut(cyl("y", x, z, 2.1, a, b, "end stop, M5 tapped"))
+            for x in STOP_SCREWS_X
+            for z in (LIFT_MIDDLE + STOP_SCREWS_Z, LIFT_MIDDLE - STOP_SCREWS_Z)
+            for a, b in ((-65, -50), (50, 65))
+        ],
     ],
     color="alu",
     make="extrusion",
@@ -986,6 +1082,7 @@ part(
             "carriage plate",
         ),
         cut(box((-20, 5), (-27, 27), (-90, 90), "belt window")),
+        *[cut(cyl("y", -8, z, 1.65, 26, 39, "belt clamp, M4 tapped 12 deep")) for z in (-12, 12)],
         box((-64, -8), (67, 79), (-15, 15), "left spring lug"),
         box((-64, -8), (-79, -67), (-15, 15), "right spring lug"),
         *[
@@ -1031,7 +1128,7 @@ part(
             for z in (445, 515)
         ],
         *[
-            cut(box((-18, 36), sorted((s * 40, s * 62)), (458, 502), "cheek window"))
+            window("y", (-18, 36), (458, 502), *sorted((s * 40, s * 62)), "cheek window")
             for s in (1, -1)
         ],
     ],
@@ -1060,40 +1157,136 @@ part(
     "AL6061",
     "torso",
     [
-        box((-114, -6), (-64, 64), (1410, 1418), "cap plate"),
-        box((-12, -6), (-24, 24), (1366, 1418), "idler tab"),
+        box((-110, -6), (-64, 64), (1410, 1418), "cap plate"),
+        box((-12, -6), (-24, 24), (1366, 1418), "front bearing tab"),
         box((-105.5, -34.5), (-55.5, 55.5), (1398, 1412), "tube plug"),
         cut(box((-97, -43), (-47, 47), (1390, 1411), "plug hollow")),
-        cut(cyl("x", 0, 1388, 4, -20, 0, "idler shaft bore D8 H7")),
+        box((-105.5, -93.5), (-44, 44), (1342, 1412), "rear bearing block"),
+        cut(cyl("x", 0, BRAKE_Z, 10.5, -11, -5, "6801 bearing bore, D21 H7")),
+        cut(cyl("x", 0, BRAKE_Z, 8.5, -13, -10, "shaft clearance")),
+        cut(cyl("x", 0, BRAKE_Z, 14, -106, -97.5, "6001 bearing bore, D28 H7")),
+        cut(cyl("x", 0, BRAKE_Z, 10, -106, -90, "shaft clearance")),
+        cut(cyl("x", 0, BRAKE_Z, 2.1, -106, -90, "brake flange, M5 tapped", **BRAKE_FLANGE_SCREWS)),
         cut(cyl("z", -70, 0, 15, 1405, 1425, "cable gland")),
     ],
     color="dark",
     sec="y",
+    note="Carries both bearings of the brake shaft.",
 )
 part(
     "TS-09",
-    "Lift idler 24T",
-    "AL7075",
+    "Lift brake pulley 24T",
+    "STEEL",
     "torso",
     [
         pulley("x", 0, 0, 24, -28.5, -13.5, "24T 5MGT teeth, PD 38.20"),
-        cut(cyl("x", 0, 0, 8, -30, -10, "2 x 688ZZ bearing bore D16 H7")),
+        cut(cyl("x", 0, 0, 6, -30, -10, "shaft bore D12 H7, 4 x 4 keyway")),
     ],
-    loc=(0, 0, 1388),
+    loc=(0, 0, BRAKE_Z),
     color="steel",
+    make="turned + hobbed",
     sec="y",
+    note="Keyed to the brake shaft, so the brake holds the belt.",
 )
 part(
     "TS-10",
-    "Idler shaft",
+    "Brake shaft",
     "STEEL",
     "torso",
-    [cyl("x", 0, 0, 4, -34, -4, "D8 h6 shaft")],
-    loc=(0, 0, 1388),
+    [cyl("x", 0, 0, 6, -158, -6.5, "D12 h6 shaft, 4 x 4 keyway at both ends")],
+    loc=(0, 0, BRAKE_Z),
     color="steel",
     make="turned",
     sec="y",
-    note="Presses 4 mm into the column face and through the cap tab.",
+    note="Goes in from behind: brake hub, rear bearing, pulley, front bearing.",
+)
+part(
+    "TS-16",
+    "Brake flange",
+    "STEEL",
+    "torso",
+    [
+        cyl("x", 0, 0, 56, -118, -110, "friction flange"),
+        cut(cyl("x", 0, 0, 8, -120, -105, "shaft clearance")),
+        cut(
+            cyl(
+                "x",
+                0,
+                0,
+                2.75,
+                -120,
+                -105,
+                "cap, M5 clear, countersunk",
+                **BRAKE_FLANGE_SCREWS,
+            )
+        ),
+        cut(cyl("x", 0, 0, 5, -120, -115.3, "M5 countersink D10", **BRAKE_FLANGE_SCREWS)),
+        cut(cyl("x", 0, 0, 2.1, -120, -105, "brake, M5 tapped", **BRAKE_SCREWS)),
+    ],
+    loc=(0, 0, BRAKE_Z),
+    color="steel",
+    make="turned",
+    sec="y",
+    note="The brake's rotor rubs on its rear face: grind it flat and keep it free of oil.",
+)
+part(
+    "TS-17",
+    "Lift end stop",
+    "AL6061",
+    "torso",
+    [
+        box((-100, -36), (60, 64), (STOP_FACE + 12, STOP_FACE + 40), "plate"),
+        box((-38, -17), (61, 78), (STOP_FACE + 8, STOP_FACE + 40), "arm over the spring lug"),
+        *[
+            cut(cyl("y", x, STOP_SCREWS_Z, 2.75, 55, 70, "column, M5 clear, low head"))
+            for x in STOP_SCREWS_X
+        ],
+    ],
+    loc=(0, 0, LIFT_MIDDLE),
+    more=[
+        ("torso", (0, 0, LIFT_MIDDLE), (0, 0, 0), "mirror"),
+        ("torso", (0, 0, LIFT_MIDDLE), (180, 0, 0)),
+        ("torso", (0, 0, LIFT_MIDDLE), (180, 0, 0), "mirror"),
+    ],
+    color="dark",
+    sec="x",
+    sec_at=-28,
+    note="Two above and two below the travel. The rubber meets the carriage's spring lugs.",
+)
+part(
+    "TS-18",
+    "End stop rubber",
+    "RUBBER",
+    "torso",
+    [box((-37, -18), (62, 77), (STOP_FACE, STOP_FACE + 8), "rubber 19 x 15 x 8")],
+    loc=(0, 0, LIFT_MIDDLE),
+    more=[
+        ("torso", (0, 0, LIFT_MIDDLE), (0, 0, 0), "mirror"),
+        ("torso", (0, 0, LIFT_MIDDLE), (180, 0, 0)),
+        ("torso", (0, 0, LIFT_MIDDLE), (180, 0, 0), "mirror"),
+    ],
+    color="rubber",
+    make="cut + glued",
+    sec="x",
+    sec_at=-28,
+)
+part(
+    "TS-19",
+    "Switch flag",
+    "STEEL",
+    "carriage",
+    [
+        box((SWITCH_X - 9, SWITCH_X + 9), (-79, -77.5), (-FLAG_HALF, FLAG_HALF), "flag"),
+        *[
+            cut(cyl("y", SWITCH_X, z, 1.75, -80, -76, "chain arm, M3 clear, countersunk"))
+            for z in (-8, 8)
+        ],
+    ],
+    color="steel",
+    make="laser cut",
+    sec="x",
+    sec_at=SWITCH_X,
+    note="Steel, because the end switches see aluminium from less than half the distance.",
 )
 part(
     "TS-11",
@@ -1103,7 +1296,10 @@ part(
     [
         box((-29.5, -3), (10, 27), (-20, 20), "clamp block"),
         cut(box((-35, -13.5), (17.9, 20.5), (-25, 25), "belt slot")),
-        *[cut(cyl("y", -8, z, 1.65, 9, 28, "window edge screw, M4")) for z in (-12, 12)],
+        *[
+            cut(cyl("y", -8, z, 2.25, 9, 28, "edge of the belt window, M4 clear"))
+            for z in (-12, 12)
+        ],
     ],
     color="dark",
     sec="z",
@@ -1116,6 +1312,8 @@ part(
     "torso",
     [
         box((-68, -32), (60, 126), (1336, 1404), "housing"),
+        box((-98, -68), (60, 66), (1340, 1396), "mounting ear"),
+        *[cut(cyl("y", x, z, 2.75, 55, 70, "column, M5 clear")) for x, z in SPRING_SCREWS],
         cut(cyl("x", 93, 1370, 29.5, -65, -35, "spool chamber")),
         cut(box((-65, -35), (62.8, 68), (1330, 1370), "strip exit")),
         cut(cyl("x", 93, 1370, 5, -70, -30, "spool pin D10")),
@@ -1185,6 +1383,60 @@ bearing(
 bearing(
     "BR-RB12016", "Crossed roller RB12016", 60, 75, 16, 0.72, "base", (0, 0, 267), (0, 0, 0), []
 )
+TURNED_TO_X = (0, 90, 0)  # turns a part's +z to +x
+bearing(
+    "BR-6001",
+    "Bearing 6001-2RS 12x28x8",
+    6,
+    14,
+    8,
+    0.022,
+    "torso",
+    (-105.5, 0, BRAKE_Z),
+    TURNED_TO_X,
+    [],
+)
+bearing(
+    "BR-6801",
+    "Bearing 6801-2RS 12x21x5",
+    6,
+    10.5,
+    5,
+    0.006,
+    "torso",
+    (-11, 0, BRAKE_Z),
+    TURNED_TO_X,
+    [],
+)
+buy(
+    "BK-LIFT",
+    "Lift brake Kendrion BFK457-08",
+    "torso",
+    [
+        cyl("x", 0, 0, 52.5, -167.8, -118, "D105 x 49.8"),
+        cut(cyl("x", 0, 0, 6, -170, -115, "hub bore D12 H7, keyed")),
+        cut(cyl("x", 0, 0, 2.75, -170, -115, "brake, M5 clear", **BRAKE_SCREWS)),
+    ],
+    1.9,
+    "motor",
+    loc=(0, 0, BRAKE_Z),
+    note="From the INTORQ range, 24 V, 8 Nm. Springs close it when power goes. The worst load, a full hand payload with both springs broken, needs 6.0 Nm.",
+)
+buy(
+    "SW-LIFT",
+    "End switch Omron E2E, M8",
+    "torso",
+    [
+        cyl("y", SWITCH_X, 0, 4, -76, -36, "M8 x 40"),
+        cyl("y", SWITCH_X, 0, 7, -64, -60, "nut"),
+        cyl("y", SWITCH_X, 0, 7, -56, -52, "nut"),
+    ],
+    0.02,
+    "steel",
+    loc=(0, 0, SWITCH_HEIGHTS[0]),
+    more=[("torso", (0, 0, SWITCH_HEIGHTS[1]), (0, 0, 0))],
+    note="The PNP, normally closed version: a cut wire reads the same as a tripped switch. The gap to the flag is 1.5 mm.",
+)
 buy(
     "BL-425-25",
     "Belt 5MGT-425-25, elbow",
@@ -1205,7 +1457,7 @@ buy(
     "BL-LIFT",
     "Belt 5MGT-15 open, lift",
     "torso",
-    belt("x", (0, 480, 24), (0, 1388, 24), -29, -14, "belt outside line"),
+    belt("x", (0, 480, 24), (0, BRAKE_Z, 24), -29, -14, "belt outside line"),
     0.095,
     "rubber",
     note="Open length 1936 mm: 2 x 908 centres + 120 wrap, ends joined in the belt clamp.",
@@ -1214,7 +1466,17 @@ buy(
     "RL-MGN15",
     "Rail MGN15 x 740",
     "torso",
-    [box((-30, -20), (-7.5, 7.5), (610, 1350), "rail 15 x 10")],
+    [
+        box((-30, -20), (-7.5, 7.5), (610, 1350), "rail 15 x 10"),
+        *[
+            step
+            for z in range(625, 1346, 40)
+            for step in (
+                cut(cyl("x", 0, z, 1.75, -35, -15, "column, M3 clear")),
+                cut(cyl("x", 0, z, 3, -24.5, -15, "counterbore D6")),
+            )
+        ],
+    ],
     0.785,
     "steel",
     loc=(0, 44, 0),
@@ -1245,7 +1507,17 @@ buy(
     "RL-MGN9",
     "Rail MGN9 x 160",
     "arm7",
-    [box((-4.5, 4.5), (-80, 80), (-118.5, -112), "rail 9 x 6.5")],
+    [
+        box((-4.5, 4.5), (-80, 80), (-118.5, -112), "rail 9 x 6.5"),
+        *[
+            step
+            for y in range(-70, 71, 20)
+            for step in (
+                cut(cyl("z", 0, y, 1.75, -122, -110, "palm, M3 clear")),
+                cut(cyl("z", 0, y, 3, -122, -115, "counterbore D6")),
+            )
+        ],
+    ],
     0.061,
     "steel",
     loc=(26, 0, 0),
@@ -1306,9 +1578,10 @@ buy(
     note="Drawn at the lowest carriage height.",
 )
 
-# ───────────────────────── BASE AND WIRING ─────────────────────────
+# ───────────────────────── BASE, WIRING AND SCREWS ─────────────────────────
 mobile_base.add_parts()
 harness.add_parts()
+screws.add_parts()
 
 PARTS_BY_ID = {p.id: p for p in ALL_PARTS}
 assert len(PARTS_BY_ID) == len(ALL_PARTS), "two parts share an id"

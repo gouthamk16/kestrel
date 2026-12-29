@@ -15,6 +15,7 @@ import mobile_base
 import performance
 import robot
 from cables import Cables
+from guard import Guard
 
 SIDES = ("left", "right")
 WHEELS = range(4)
@@ -61,6 +62,7 @@ NO_LOAD_SPEED = np.r_[
         for name, ratio in OTHER_MOTORS
     ],
 ]
+BODY_MOTORS = [MOTORS.index(name) for name in BODY_JOINTS]
 # Belts stay inside their working tension, and motors at 80 % of peak.
 TORQUE_LIMIT = np.r_[
     performance.torque_limit("work"),
@@ -101,6 +103,19 @@ MAX_TURN_RATE = 2.5  # of the base, rad/s
 MAX_STEER_RATE = 25.0  # rad/s
 CABLE_UPDATE_STEPS = 15  # about 30 times a second: this only moves pictures
 LIMIT_MARGIN = 0.05  # arm targets stay this far inside the joint limits, rad
+GUARD_STEPS = 5  # time steps between looks at what the robot is about to hit itself with
+ACCELERATION = 8  # of the joints' reference, in top speeds per second
+SURE_BRAKING = 0.7  # share of a joint's acceleration that it counts on to stop at its goal
+STOPPING_POSES = 4  # that the guard checks between now and standstill
+PACE_LOSS, PACE_GAIN = 20, 2  # per second, while a motor is at its limit and after
+SLOWEST_PACE = 0.2
+TORQUE_SHARE = 0.5  # of the spare motor torque that a joint's own motion may use; the other joints' motion takes some
+
+# After a stop button the computer brakes, and a relay takes the power off once this has passed. It has to outlast
+# braking from 3 m/s with the lift up.
+POWER_OFF_DELAY = 2.0  # s
+LIFT_BRAKE_FORCE = 8.0 / 0.0191  # N: the 8 N m brake on the lift's belt pulley
+
 ELBOW_SWIVELS = np.linspace(-np.pi, np.pi, 73)
 
 
@@ -113,10 +128,13 @@ class Kestrel:
         self.actuators = np.array([model.actuator(name).id for name in MOTORS])
         self.base = model.body("base").id
         self.carriage = model.body("carriage").id
+        self.fingertips = {side: model.site(f"tcp_{side[0].upper()}").id for side in SIDES}
+        self.elbows = {side: model.body(f"arm4_{side[0].upper()}").id for side in SIDES}
         self.wheel_positions = model.body_pos[[model.body(f"steer{i}").id for i in WHEELS], :2]
-        self.mass_matrix = np.zeros((model.nv, model.nv))
+        self.mass_matrix = np.eye(model.nv)
         self.lift_spring_force = model.actuator("lift_spring").biasprm[0]
         self.cables = Cables(model)
+        self.guard = Guard(BODY_JOINTS)
         self.step_count = 0
         self.set_mode("shared")
         self.reset()
@@ -157,6 +175,8 @@ class Kestrel:
         self.goal = np.array(joint_positions, float)
         self.reference = self.goal.copy()
         self.reference_speed = np.zeros(18)
+        self.max_acceleration = np.zeros(18)  # of the reference; worked out at the first look ahead
+        self.pace = 1.0  # share of the top speeds that the motors can keep up with
         self.integral = np.zeros(18)
         self.arm_stiffness = np.ones(2)
 
@@ -171,6 +191,11 @@ class Kestrel:
         self.reckoned_pose = None
 
         self.torque_overrides = {}
+
+        # What the guard found: joints that may not go on, and why, in words.
+        self.held_joints = np.zeros(18, bool)
+        self.held_back = ""
+        self.stopped_for = None  # s since a stop button was pressed
 
     # ---- commands ----
     def set_joints(self, targets):
@@ -239,6 +264,16 @@ class Kestrel:
         self.goal = self.data.qpos[self.body_qpos].copy()
         self.reference = self.goal.copy()
         self.reference_speed[:] = 0
+
+    def emergency_stop(self):
+        """What pressing a stop button does: brake the base, hold the joints, then lose power. Only reset() undoes it."""
+        if self.stopped_for is None:
+            self.stopped_for = 0.0
+            self.torque_overrides = {}
+
+    @property
+    def has_power(self):
+        return self.stopped_for is None or self.stopped_for < POWER_OFF_DELAY
 
     # ---- state ----
     def motor_speeds(self):
@@ -342,8 +377,7 @@ class Kestrel:
         """Force on a hand in world axes, N, felt as motor torque beyond what gravity and the arm's own motion explain."""
         arm = ARM_SLICE[side]
         jacobian = np.zeros((6, self.model.nv))
-        fingertips = self.model.site(f"tcp_{side[0].upper()}").id
-        mujoco.mj_jacSite(self.model, self.data, jacobian[:3], jacobian[3:], fingertips)
+        mujoco.mj_jacSite(self.model, self.data, jacobian[:3], jacobian[3:], self.fingertips[side])
         own_motion = self.gravity_torque() + self.mass_matrix[self.body_dof] @ self.data.qacc
         unexplained = own_motion[arm] - self.motor_torque[arm]
         wrench = np.linalg.lstsq(jacobian[:, self.body_dof[arm]].T, unexplained, rcond=None)[0]
@@ -352,12 +386,22 @@ class Kestrel:
     # ---- 500 Hz loop ----
     def _body_torques(self, dt):
         """Torques that move the body joints smoothly towards their goal."""
-        max_speed = self.max_joint_speed
-        max_acceleration = max_speed * 8
-        wanted_speed = np.clip((self.goal - self.reference) * 10, -max_speed, max_speed)
-        self.reference_speed += np.clip(
-            wanted_speed - self.reference_speed, -max_acceleration * dt, max_acceleration * dt
-        )
+        if self.step_count % GUARD_STEPS == 0:
+            self.max_acceleration = np.minimum(
+                self.max_joint_speed * ACCELERATION, self._spare_acceleration()
+            )
+        max_speed = self.max_joint_speed * self.pace
+        distance = self.goal - self.reference
+        can_still_stop = np.sqrt(2 * SURE_BRAKING * self.max_acceleration * np.abs(distance))
+        max_speed = np.minimum(max_speed, can_still_stop)
+        wanted_speed = self._within_hand_speed(np.clip(10 * distance, -max_speed, max_speed))
+        if self.stopped_for is not None:
+            wanted_speed = np.zeros(18)
+        if self.step_count % GUARD_STEPS == 0:
+            self._look_ahead(wanted_speed, GUARD_STEPS * dt)
+        wanted_speed = np.where(self.held_joints, 0, wanted_speed)
+        change = self._reachable_change(wanted_speed, dt)
+        self.reference_speed += change
         self.reference += self.reference_speed * dt
 
         stiffness = STIFFNESS * np.concatenate(
@@ -367,7 +411,7 @@ class Kestrel:
         speed_error = self.reference_speed - self.data.qvel[self.body_dof]
 
         # The integral term makes up for friction and payload, but only near rest.
-        near_rest = np.abs(self.reference_speed) < 0.2 * max_speed
+        near_rest = np.abs(self.reference_speed) < 0.2 * self.max_joint_speed
         self.integral = (
             np.clip(
                 self.integral + 0.2 * stiffness**3 * error * dt,
@@ -377,10 +421,82 @@ class Kestrel:
             * near_rest
         )
 
-        acceleration = stiffness**2 * error + self.integral + 2 * stiffness * speed_error
+        acceleration = change / dt + stiffness**2 * error + self.integral
+        acceleration += 2 * stiffness * speed_error
         mujoco.mj_fullM(self.model, self.data, self.mass_matrix)
         body_mass = self.mass_matrix[np.ix_(self.body_dof, self.body_dof)]
-        return body_mass @ acceleration + self.gravity_torque()
+        torque = body_mass @ acceleration + self.gravity_torque()
+        self._set_pace(torque, dt)
+        return torque
+
+    def _set_pace(self, torque, dt):
+        """Slow every joint down while a motor is at its limit: fast arms throw each other off their path."""
+        is_at_limit = (np.abs(torque) > TORQUE_LIMIT[BODY_MOTORS]).any()
+        change = -PACE_LOSS if is_at_limit else PACE_GAIN
+        self.pace = np.clip(self.pace + change * dt, SLOWEST_PACE, 1)
+
+    def _within_hand_speed(self, joint_speed):
+        """Slow an arm down where its hand or elbow would go faster than the mode allows."""
+        slowed = joint_speed.copy()
+        hand, elbow = np.zeros((2, 3, self.model.nv))
+        for side, arm in ARM_SLICE.items():
+            mujoco.mj_jacSite(self.model, self.data, hand, None, self.fingertips[side])
+            mujoco.mj_jacBody(self.model, self.data, elbow, None, self.elbows[side])
+            dofs = self.body_dof[arm]
+            fastest = max(
+                np.linalg.norm(jacobian[:, dofs] @ joint_speed[arm]) for jacobian in (hand, elbow)
+            )
+            if fastest > self.max_hand_speed:
+                slowed[arm] *= self.max_hand_speed / fastest
+        return slowed
+
+    def _look_ahead(self, wanted_speed, interval):
+        """Hold the joints that would bring two parts of the robot together before they could stop."""
+        self.guard.set_fingers(self.data.qpos[self.jaw_qpos].ravel())
+        self.held_joints[:] = False
+        self.held_back = ""
+        change = self._reachable_change(wanted_speed, interval)
+        # An arm can be a little off its reference, so both have to stay clear.
+        position, speed = self._joints_now()
+        looks = [(self.reference, self.reference_speed, change), (position, speed, 0)]
+        for start, start_speed, speed_change in looks:
+
+            def stopping_path(held):
+                next_speed = np.where(held, start_speed, start_speed + speed_change)
+                delay = np.where(held, 0, interval)
+                return self._stopping_path(start, next_speed, delay)
+
+            held, why = self.guard.held_joints(start, stopping_path)
+            self.held_joints |= held
+            self.held_back = self.held_back or why
+
+    def _joints_now(self):
+        """Measured positions and speeds of the body joints."""
+        return self.data.qpos[self.body_qpos].copy(), self.data.qvel[self.body_dof].copy()
+
+    def _reachable_change(self, wanted_speed, interval):
+        """How much of the way to the wanted speeds the reference gets within an interval."""
+        most = self.max_acceleration * interval
+        return np.clip(wanted_speed - self.reference_speed, -most, most)
+
+    def _stopping_path(self, position, speed, delay):
+        """Poses on the way to rest when each joint goes on for its delay and then brakes. The last one is at rest."""
+        braking_time = np.abs(speed) / self.max_acceleration
+        moments = np.linspace(0, (delay + braking_time).max(), STOPPING_POSES + 1)[1:]
+        poses = []
+        for moment in moments:
+            coasting = np.minimum(moment, delay)
+            braking = np.clip(moment - delay, 0, braking_time)
+            travel = coasting + braking - braking * braking / (2 * np.maximum(braking_time, 1e-9))
+            poses.append(position + speed * travel)
+        return poses
+
+    def _spare_acceleration(self):
+        """How hard each joint can surely speed up and brake with the torque that gravity leaves over, rad/s2 or m/s2."""
+        inertia = self.mass_matrix[self.body_dof, self.body_dof]
+        limit = TORQUE_LIMIT[BODY_MOTORS]
+        spare = np.maximum(limit - np.abs(self.gravity_torque()), 0.2 * limit)
+        return TORQUE_SHARE * spare / inertia
 
     def _jaw_forces(self):
         """Forces that bring the fingers to their opening without squeezing harder than asked."""
@@ -418,7 +534,7 @@ class Kestrel:
         lift_height = self.data.qpos[self.body_qpos[LIFT]]
         max_step = np.interp(lift_height, [0, 0.26, 0.52], [2.2, 1.8, 1.6]) * dt
 
-        wanted = self.base_command
+        wanted = self.base_command if self.stopped_for is None else np.zeros(3)
         standing = not np.any(wanted) and np.abs(self.base_speed).max() < 1e-3
         if self.parked_at is None and standing:
             self.parked_at = self.base_pose()
@@ -450,4 +566,17 @@ class Kestrel:
         driving = torque * speed > 0
         limit = np.where(driving, np.minimum(TORQUE_LIMIT, available), TORQUE_LIMIT)
         self.motor_torque = np.clip(torque, -limit, limit)
+        if self.stopped_for is not None:
+            self.stopped_for += dt
+        if not self.has_power:
+            self._cut_power()
         self.data.ctrl[self.actuators] = self.motor_torque
+
+    def _cut_power(self):
+        """Every motor goes limp. The brake holds the lift where it is."""
+        self.motor_torque[:] = 0
+        lift = self.body_dof[LIFT]
+        slip = -1e5 * (self.data.qpos[self.body_qpos[LIFT]] - self.reference[LIFT])
+        slip -= 1e3 * self.data.qvel[lift]
+        lift_motor = MOTORS.index("lift")
+        self.motor_torque[lift_motor] = np.clip(slip, -LIFT_BRAKE_FORCE, LIFT_BRAKE_FORCE)

@@ -318,13 +318,14 @@ def instances():
     return placed
 
 
+def is_repeat(instance):
+    """Whether this copy is on the mirrored arm or on a repeated caster module."""
+    return instance.frame.endswith("_R") or instance.frame[-1] in "123"
+
+
 def unique_instances():
     """Instances without the mirrored arm and the repeated caster modules."""
-    return [
-        instance
-        for instance in instances()
-        if not instance.frame.endswith("_R") and instance.frame[-1] not in "123"
-    ]
+    return [instance for instance in instances() if not is_repeat(instance)]
 
 
 def placed_vertices(vertices, world, instance):

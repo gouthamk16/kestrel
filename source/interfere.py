@@ -16,6 +16,7 @@ import numpy as np
 
 import build
 import robot
+import screws
 from dsl import forma
 
 # Pairs that are meant to share volume in the CAD: press fits, meshing teeth, belts on teeth.
@@ -25,11 +26,11 @@ INTENDED = [
     ("BL-", "WR-03"),
     ("BL-LIFT", "TS-"),
     ("GR-03", "GR-04"),
-    ("TS-10", "TS-0"),
     ("BL-STEER", "CM-0"),
 ]
 MIN_BOX_OVERLAP = 0.05  # mm, for a pair to be worth a test
 REPORTED_VOLUME = 5  # mm3
+NOT_TESTED = ("W-", "CH-", screws.PREFIX)
 OUTPUT = "../analysis/interference.json"
 
 
@@ -102,14 +103,14 @@ def overlapping_boxes(instances, solids, world):
 
 
 def tested_instances():
-    """Everything but the right arm and the cables, which harness_check.py covers.
+    """Everything but the right arm, the cables, which harness_check.py covers, and the screws, which fasteners.py covers.
 
     All four wheel corners are in, because each has different neighbours.
     """
     return [
         instance
         for instance in build.instances()
-        if not instance.frame.endswith("_R") and not instance.part.id.startswith(("W-", "CH-"))
+        if not instance.frame.endswith("_R") and not instance.part.id.startswith(NOT_TESTED)
     ]
 
 

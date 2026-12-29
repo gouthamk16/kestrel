@@ -10,11 +10,13 @@ import numpy as np
 
 import build
 import robot
+import screws
 
 BLENDER = os.environ.get(
     "BLENDER_BIN", "C:/Program Files/Blender Foundation/Blender 4.5/blender.exe"
 )
-SKIPPED = ("BL-", "BR-", "EL-SLIP", "SP-STRIP")  # flexible or concentric running fits
+# Cables, flexible or concentric running fits, and what sits inside its holes.
+SKIPPED = ("W-", "CH-", "BL-", "BR-", "EL-SLIP", "SP-STRIP", screws.PREFIX)
 SHRINK = 0.2  # mm
 JOBS = ["j1", "j3", "j45", "j67a", "j67b", "misc"]
 OUTPUT = "../analysis/joint_sweeps.json"

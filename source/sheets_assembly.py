@@ -10,6 +10,7 @@ import numpy as np
 import build
 import kinematics
 import robot
+import screws
 from draw import (
     DIMENSION_INK,
     HIDDEN_INK,
@@ -78,13 +79,15 @@ _meshes = {}  # part id: (vertices, triangles)
 def placed_bodies(keep, joints=None, root=None, move=None):
     """Bodies for a Scene, optionally relative to a root frame and pushed apart by move(part id, frame).
 
-    Exploded views leave the cables out."""
+    Screws are left out, and exploded views leave the cables out too."""
     world = build.pose(joints)
     root_rotation, root_position = world[root] if root else (np.eye(3), np.zeros(3))
     bodies = []
     for instance in build.instances():
         part = instance.part
-        if not keep(part.id, instance.frame) or (move and part.mat == "CABLE"):
+        if screws.is_screw(part.id) or (move and part.mat == "CABLE"):
+            continue
+        if not keep(part.id, instance.frame):
             continue
         if part.id not in _meshes:
             _meshes[part.id] = build.load_mesh(part.id)
@@ -624,14 +627,28 @@ def a11():
     subtitle = "RS04 turns the column directly; the RB12016 crossed roller takes the bending load."
     fig, ax = sheet("Waist bearing and base, section", "A11", subtitle)
     left_out = (
-        *("TS-04", "TS-06", "TS-07", "TS-08", "TS-09", "TS-10", "TS-12"),
-        *("RL", "BL", "SP", "SN", "EL-EST"),
+        *("TS-04", "TS-06", "TS-07", "TS-08", "TS-09", "TS-10", "TS-12", "TS-16", "TS-17"),
+        *(
+            "TS-18",
+            "CH-",
+            "RL",
+            "BL",
+            "SP",
+            "SN",
+            "BK",
+            "SW",
+            "BR-6",
+            "EL-EST",
+            "EL-WSTOP",
+            "BS-11",
+        ),
     )
     waist_parts = ("TS-01", "TS-02", "TS-03", "TS-13", "TS-14", "BR-RB12016", "BS-01")
 
     def near_waist(part_id, frame):
-        is_lift_motor = part_id == "RS06" and frame == "torso"
-        return frame in ("base", "torso") and not part_id.startswith(left_out) and not is_lift_motor
+        # The lift motor and the cables that climb the column.
+        is_lift = frame == "torso" and part_id.startswith(("RS06", "W-"))
+        return frame in ("base", "torso") and not part_id.startswith(left_out) and not is_lift
 
     def waist_only(part_id, frame):
         return part_id in waist_parts or (part_id == "RS04" and frame == "base")
@@ -669,11 +686,16 @@ def a12():
 
         return Scene(placed_bodies(keep, {}, "base"))
 
-    upper_parts = ("EL-THOR", "EL-CLIP", "BS-05", "SN-MID360", "EL-ESTOP", "CM-13")
-    box = (62, 140, 128, 128)
-    caption = "computer, stands and belt guards removed, from +Z (front is to the right)"
+    upper_parts = (
+        *("EL-THOR", "EL-CLIP", "BS-05", "SN-MID360", "EL-ESTOP", "CM-13"),
+        *("EL-WSTOP", "BS-11", "EL-SWITCH", "BS-10"),
+    )
+    box = (72, 140, 128, 128)
+    caption = (
+        "computer, stands, main switch and belt guards removed, from +Z (front is to the right)"
+    )
     origin, scale = show(ax, scene(*upper_parts), "+Z", box, caption, fontsize=5.6)
-    box = (270, 140, 128 * 0.9, 128)
+    box = (286, 140, 128 * 0.9, 128)
     show(ax, scene(), "-Z", box, "underside, from -Z", label=False)
     start, end = (origin + np.array([x, 330]) * scale for x in (-205, 205))
     dimension(ax, start, end, (0, 5), "410 between steer axes")
@@ -854,19 +876,18 @@ def a16():
 
 # ---- wiring ----
 BUSES = [
-    ("CAN 0", "left J1 RS04, J2 RS04, J3 RS03, J4 RS06"),
+    ("CAN 0", "left J1 RS04, J2 RS04, J3 RS03, J4 RS06;\nhead pan RS05, tilt RS05"),
     ("CAN 1", "left J5 RS02, J6 RS02, J7 RS02, grip RS05"),
     ("CAN 2", "right J1 RS04, J2 RS04, J3 RS03, J4 RS06"),
     ("CAN 3", "right J5 RS02, J6 RS02, J7 RS02, grip RS05"),
-    ("CAN 4", "waist RS04, lift RS06, pan RS05, tilt RS05"),
-    ("CAN 5", "front casters: 2 drive RS06, 2 steer RS02"),
-    ("CAN 6", "rear casters: 2 drive RS06, 2 steer RS02"),
+    ("CAN 4", "front casters: 2 drive RS06, 2 steer RS02;\nwaist RS04"),
+    ("CAN 5", "rear casters: 2 drive RS06, 2 steer RS02;\nlift RS06"),
 ]
 POWER, COMPUTER, SENSOR, ACTUATORS = "#fbe3cc", "#dcebdc", "#eee8f5", "#e3eef8"
 
 
 def a17():
-    subtitle = "One CAN bus carries at most four actuators"
+    subtitle = "Six CAN buses, with at most five actuators at 500 Hz on each"
     fig, ax = sheet("Power and control wiring", "A17", subtitle)
 
     def block(x, y, width, height, text, color, fontsize=6.4):
@@ -878,49 +899,56 @@ def a17():
         ax.plot(*zip(*points), color=color, lw=width, zorder=2)
 
     # Power, along the top.
-    text = "Battery\n13S 48 V nom., 30 Ah\n54.6 V max, 100 A fuse"
+    text = "Two batteries in parallel\n13S 48 V nom., 29.6 Ah\n54.6 V max, 50 A fuse each"
     block(14, 225, 52, 34, text, POWER)
-    text = "E-stop loop + contactor\npre-charge\nbrake resistor clamp 56 V"
+    text = "Main switch\nprecharge, then contactor\nbrake chopper 56 V"
     block(80, 225, 50, 34, text, POWER)
-    text = "48 V distribution\n1 x 25 A fuse per arm,\nlift, waist; 4 x 15 A base"
+    text = "48 V, 80 V blade fuses\n25 A: each arm, lift, waist\n10 A: each wheel, DC-DC"
     block(144, 225, 50, 34, text, POWER)
     wire([(66, 242), (80, 242)], RED, 2)
     wire([(130, 242), (144, 242)], RED, 2)
-    block(144, 185, 50, 24, "DC-DC, always on\n24 V 240 W", POWER)
-    wire([(73, 242), (73, 197), (144, 197)], RED, 1.2)
+    block(144, 185, 50, 24, "DC-DC 24 V 240 W, on\nwith the main switch", POWER)
+    wire([(118, 225), (118, 197), (144, 197)], RED, 1.2)
 
     # Computers.
-    text = "Jetson AGX Thor\npolicy, vision, planning\n10 to 50 Hz actions out"
-    block(14, 120, 70, 50, text, COMPUTER, 7)
     text = (
-        "Real-time controller\n500 Hz loop, 7 x CAN 1 Mbit/s\n"
-        "interpolation, limits, collision, tipping,\nwatchdog 50 ms"
+        "Jetson AGX Thor\npolicy, vision, planning, 10 to 50 Hz\n"
+        "500 Hz loop: limits, collision,\ntipping, watchdog 50 ms"
     )
+    block(14, 120, 70, 50, text, COMPUTER, 6.6)
+    text = "CAN adapter\nPEAK PCAN-USB X6\n6 x CAN 1 Mbit/s, isolated"
     block(110, 120, 78, 50, text, COMPUTER, 6.6)
     wire([(84, 145), (110, 145)], GREEN, 2)
-    ax.text(97, 148, "Ethernet", fontsize=5.6, ha="center")
+    ax.text(92, 148, "USB 2", fontsize=5.6, ha="center")
     wire([(169, 185), (169, 177), (49, 177), (49, 170)], RED, 1)
     wire([(149, 177), (149, 170)], RED, 1)
 
-    # Sensors.
-    text = "D455 head, 2 x D405 wrist: USB 3\nMid-360 lidar: Ethernet"
-    block(14, 70, 70, 34, text, SENSOR)
+    # Sensors, and the stop circuit.
+    text = (
+        "D455 head, 2 x D405 wrist: USB 3 hub\nMid-360 lidar: Ethernet\n"
+        "IMU VN-100: serial\nlift end switches"
+    )
+    block(14, 66, 70, 38, text, SENSOR, 6.2)
     wire([(49, 104), (49, 120)], PURPLE, 1.5)
-    text = "IMU on chassis, 1 kHz\nE-stop, lift end switches, brake outputs"
-    block(110, 70, 78, 34, text, SENSOR)
-    wire([(149, 104), (149, 120)], PURPLE, 1.5)
+    text = (
+        "Stop button and wireless stop, in series,\ninto a safety relay. At once: the computer\n"
+        "brakes. After 2 s: contactor opens,\nlift brake closes"
+    )
+    block(110, 66, 78, 38, text, SENSOR, 6.2)
+    wire([(149, 104), (149, 112), (70, 112), (70, 120)], PURPLE, 1.5)
+    wire([(110, 85), (100, 85), (100, 225)], PURPLE, 1.5)
 
     # Actuators, each bus with its data line and its supply.
     for i, (name, actuators) in enumerate(BUSES):
-        y = 235 - i * 28
-        block(262, y, 140, 18, f"{name}:  {actuators}", ACTUATORS, 6.8)
-        wire([(188, 145), (225, 145), (225, y + 9), (262, y + 9)])
+        y = 235 - i * 33
+        block(262, y, 140, 20, f"{name}:  {actuators}", ACTUATORS, 6.8)
+        wire([(188, 145), (225, 145), (225, y + 12), (262, y + 12)])
         wire([(194, 242), (244, 242), (244, y + 5), (262, y + 5)], RED, 0.7)
 
     ax.text(
         14,
         52,
-        "Bus load: 4 nodes x (command + reply) x 500 Hz x about 0.15 ms per extended frame = 60 %.\n"
+        "Bus load: 5 nodes x (command + reply) x 500 Hz x about 0.15 ms per extended frame = 75 %. The two head motors run at 100 Hz, so CAN 0 carries 66 %.\n"
         "Each drive closes its own torque, damping and stiffness loop, so a late frame holds the last safe set-point, and the watchdog then damps to a stop.\n"
         "Arm harness: 48 V pair 14 AWG to the elbow and 18 AWG to the hand, CAN twisted pair, USB 3. Service loops sit at J1, J3 and J5; those joints are limited, so no arm slip rings are needed.\n"
         "Each steer axis turns without limit through a slip ring (EL-SLIP). Cable routes, lengths, gauges, fuses and connectors are in reference/harness.csv.",

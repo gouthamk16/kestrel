@@ -35,10 +35,24 @@ FINISH = {
 CLEAR_OPACITY = 0.35
 # Parts without a contact hull: flexible, enclosed or given as exact boxes.
 NO_HULL = (
-    *("W-", "CH-", "BL-", "BR-", "EL-", "RL-", "SP-", "BS-", "CM-"),
-    *("GR-06", "GR-07", "TS-01", "TS-02", "TS-13", "TS-14", "TS-15", "SN-MID360"),
+    *("W-", "CH-", "BL-", "BR-", "EL-", "RL-", "SP-", "BS-", "CM-", "SC-"),
+    *("GR-06", "GR-07", "TS-01", "TS-02", "TS-13", "TS-14", "TS-19", "SN-MID360"),
 )
 DRAWN_AS_CAPSULES = ("W-LOOP", "CH-")  # wiring that moves, see cables.py
+# Contact boxes of the base: each is drawn round these parts. The corners come from the wheel modules.
+BASE_BLOCKS = {
+    "computer": ("EL-THOR", "EL-CLIP"),
+    "CAN adapter": ("EL-CAN",),
+    "contactor and stand": ("EL-CONT",),
+    "stop button": ("EL-ESTOP",),
+    "stop receiver": ("EL-WSTOP", "BS-11"),
+    "main switch": ("BS-10", "EL-SWITCH"),
+    "lidar": ("SN-MID360",),
+    "waist housing": ("TS-02", "BS-08"),
+}
+BUMPER_HALF, BUMPER_LOW, BUMPER_HIGH = 0.33, 0.04, 0.06  # m
+SHELF_HALF, SHELF_HIGH = 0.30, 0.212  # m, everything between the bumper and the top of the shelves
+STAND_BOX = ((0.236, 0.304), (-0.054, 0.054), (0.212, 0.296))  # m, the front sensor stand
 MIN_HULL_MASS = 0.02  # kg; lighter parts are too small to matter
 # Motors that turn a joint directly, by the first word of the joint's name.
 DIRECT_DRIVES = {"steer": "RS02", "drive": "RS06", "waist": "RS04", "head": "RS05"}
@@ -125,10 +139,38 @@ def contact_hulls(solids):
 
 
 # ---- links ----
-def add_exact_shapes(name, body):
+def extents(solids, is_wanted):
+    """The lowest and highest corner, in m, of the base's fixed parts that pass is_wanted(instance)."""
+    world = build.pose()
+    points = [
+        build.placed_vertices(solids[instance.part.id].vertices, world, instance)
+        for instance in build.instances()
+        if is_wanted(instance)
+    ]
+    points = np.vstack(points) / 1000
+    return points.min(0), points.max(0)
+
+
+def base_boxes(solids):
+    """(lowest corner, highest corner) of every contact box of the base, in m."""
+    bumper = (-BUMPER_HALF, -BUMPER_HALF, BUMPER_LOW), (BUMPER_HALF, BUMPER_HALF, BUMPER_HIGH)
+    shelves = (-SHELF_HALF, -SHELF_HALF, BUMPER_HIGH), (SHELF_HALF, SHELF_HALF, SHELF_HIGH)
+    front = np.array(STAND_BOX).T
+    rear = front * (-1, 1, 1)
+    boxes = [bumper, shelves, front, (np.minimum(*rear), np.maximum(*rear))]
+    for part_ids in BASE_BLOCKS.values():
+        boxes.append(extents(solids, lambda instance: instance.part.id in part_ids))
+    for corner in range(4):
+        boxes.append(extents(solids, lambda instance: instance.frame == f"mount{corner}"))
+    return boxes
+
+
+def add_exact_shapes(name, body, solids):
     """Contact shapes that a hull would not get right."""
     if name == "base":
-        add_geom(body, "collision", type="box", size=(0.33, 0.33, 0.126), pos=(0, 0, 0.168))
+        for low, high in base_boxes(solids):
+            low, high = np.array(low), np.array(high)
+            add_geom(body, "collision", type="box", size=(high - low) / 2, pos=(low + high) / 2)
     if name.startswith("wheel"):  # rounded contact, so a steering wheel can pivot
         add_geom(body, "wheel", type="ellipsoid", size=(0.075, 0.025, 0.075))
     if name.startswith("jaw"):  # jawL_L, jawR_L, jawL_R, jawR_R
@@ -201,7 +243,7 @@ def add_inertia(body, link):
     )
 
 
-def add_links(root, assets, visuals, hulls, links):
+def add_links(root, assets, visuals, hulls, links, solids):
     """Every link with its joint, inertia, looks, contact shapes and cameras."""
     bodies = {None: ET.SubElement(root, "worldbody")}
     for name, frame in build.FRAMES.items():
@@ -228,7 +270,7 @@ def add_links(root, assets, visuals, hulls, links):
             vertices = numbers(hull.vertices)
             ET.SubElement(assets, "mesh", name=mesh, vertex=vertices, maxhullvert="32")
             add_geom(body, "collision", type="mesh", mesh=mesh)
-        add_exact_shapes(name, body)
+        add_exact_shapes(name, body, solids)
         add_cameras(name, body)
     add_cable_capsules(bodies[None])
 
@@ -349,7 +391,7 @@ def main():
     root = ET.Element("mujoco", model="kestrel")
     add_settings(root)
     assets = add_assets(root, visuals)
-    add_links(root, assets, visuals, hulls, links)
+    add_links(root, assets, visuals, hulls, links, solids)
     add_contact_exclusions(root)
     add_actuators(root)
     ET.indent(root)

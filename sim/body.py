@@ -271,26 +271,31 @@ class Body:
     # ---- checking against the map ----
     def clash(self, joints=None, step=(0, 0, 0)):
         """What the robot, with its joints there, would touch: the mapped house or itself. Empty when nothing. Doors and drawers move, so they do not count."""
+        with_itself = self._self_clash(joints)
+        if with_itself:
+            return with_itself
         self.imagine(joints, step)
         mujoco.mj_collision(self.model, self.map)
         contact = self.map.contact
         bodies = self.model.geom_bodyid[contact.geom]
+        is_robot, is_house = self.is_robot[bodies], self.is_fixed[bodies]
         clashes = (
-            self.is_robot[bodies].any(1)
-            & (self.is_robot | self.is_fixed)[bodies].all(1)
+            (is_robot[:, 0] & is_house[:, 1] | is_robot[:, 1] & is_house[:, 0])
             & (contact.geom != self.floor).all(1)
             & (contact.dist < -TOUCH)
         )
         if not clashes.any():
             return ""
         worst = clashes.argmax()
-        robot_first = sorted(bodies[worst], key=lambda body: not self.is_robot[body])
-        part, other = (
-            self.model.body(body).name if self.is_robot[body] else "the house"
-            for body in robot_first
-        )
+        part = self.model.body(bodies[worst][0 if is_robot[worst][0] else 1]).name
         x, y, z = contact.pos[worst]
-        return f"{part} would touch {other} at x {x:.2f}, y {y:.2f}, z {z:.2f}"
+        return f"{part} would touch the house at x {x:.2f}, y {y:.2f}, z {z:.2f}"
+
+    def _self_clash(self, joints):
+        """Which parts of the robot would come closer to each other than the controller lets them."""
+        guard = self.robot.guard
+        guard.set_fingers(self.env.data.qpos[self.robot.jaw_qpos].ravel())
+        return guard.clash(self._joints_now() if joints is None else joints)
 
     def path_clash(self, start, end, step=(0, 0, 0)):
         """The first clash on the way between two sets of joint positions."""
@@ -478,11 +483,18 @@ class Body:
             return
         robot = self.robot
         ticks = int(np.ceil(max(0.3, 1.5 * times[-1]) / TICK))
-        ticks_behind = 0
+        ticks_behind = ticks_held = 0
         for share in np.r_[np.arange(1, ticks + 1) / ticks, np.ones(6)]:
             now = times[-1] * share * share * (3 - 2 * share)  # start and stop gently
             robot.goal[moving] = [np.interp(now, times, joint) for joint in waypoints.T[moving]]
             yield
+
+            is_held = (robot.held_joints & moving).any()
+            ticks_held = ticks_held + 1 if is_held else 0
+            if ticks_held > 2:
+                why = robot.held_back
+                robot.goal[moving] = robot.reference[moving]
+                return f"stopped: {why}"
 
             joints = self._joints_now()
             bumped = moving_arms.any() and (
