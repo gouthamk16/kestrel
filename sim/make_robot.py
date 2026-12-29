@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import build
 import performance
 import robot
+from cables import capsules
 from draw import PART_COLORS
 from export import joint_limits, quaternion, shaded_mesh
 
@@ -26,12 +27,18 @@ FINISH = {
     "motor": (0.6, 0.42),
     "accent": (0, 0.5),
     "red": (0, 0.35),
+    "clear": (0, 0.1),
+    "cable": (0, 0.6),
+    "loop": (0, 0.6),
+    "chain": (0, 0.7),
 }
+CLEAR_OPACITY = 0.35
 # Parts without a contact hull: flexible, enclosed or given as exact boxes.
 NO_HULL = (
-    *("BL-", "BR-", "EL-", "RL-", "SP-", "BS-", "CM-"),
-    *("GR-06", "GR-07", "TS-01", "TS-02", "TS-13", "TS-14", "SN-MID360"),
+    *("W-", "CH-", "BL-", "BR-", "EL-", "RL-", "SP-", "BS-", "CM-"),
+    *("GR-06", "GR-07", "TS-01", "TS-02", "TS-13", "TS-14", "TS-15", "SN-MID360"),
 )
+DRAWN_AS_CAPSULES = ("W-LOOP", "CH-")  # wiring that moves, see cables.py
 MIN_HULL_MASS = 0.02  # kg; lighter parts are too small to matter
 # Motors that turn a joint directly, by the first word of the joint's name.
 DIRECT_DRIVES = {"steer": "RS02", "drive": "RS06", "waist": "RS04", "head": "RS05"}
@@ -70,6 +77,8 @@ def write_visual_meshes(solids):
     """One OBJ per link and colour, in metres and in the link frame. Returns the (link, colour) pairs."""
     pieces = {}
     for part, frame, rotation, offset, mirrored in build.instances():
+        if part.id.startswith(DRAWN_AS_CAPSULES):
+            continue
         solid = solids[part.id]
         points, normals, indices = shaded_mesh(solid.vertices, solid.triangles)
         points, normals = points @ rotation.T + offset, normals @ rotation.T
@@ -119,7 +128,7 @@ def contact_hulls(solids):
 def add_exact_shapes(name, body):
     """Contact shapes that a hull would not get right."""
     if name == "base":
-        add_geom(body, "collision", type="box", size=(0.325, 0.325, 0.126), pos=(0, 0, 0.168))
+        add_geom(body, "collision", type="box", size=(0.33, 0.33, 0.126), pos=(0, 0, 0.168))
     if name.startswith("wheel"):  # rounded contact, so a steering wheel can pivot
         add_geom(body, "wheel", type="ellipsoid", size=(0.075, 0.025, 0.075))
     if name.startswith("jaw"):  # jawL_L, jawR_L, jawL_R, jawR_R
@@ -221,6 +230,15 @@ def add_links(root, assets, visuals, hulls, links):
             add_geom(body, "collision", type="mesh", mesh=mesh)
         add_exact_shapes(name, body)
         add_cameras(name, body)
+    add_cable_capsules(bodies[None])
+
+
+def add_cable_capsules(world):
+    """Bodies that the controller moves, see cables.py. They start out of sight under the floor."""
+    for name, radius, half_length, color in capsules():
+        body = ET.SubElement(world, "body", name=name, mocap="true", pos="0 0 -1")
+        size, material = (radius, half_length), f"robot_{color}"
+        add_geom(body, "visual", type="capsule", size=size, material=material)
 
 
 # ---- contact, actuators ----
@@ -311,7 +329,7 @@ def add_assets(root, visuals):
             assets,
             "material",
             name=f"robot_{name}",
-            rgba=numbers((*color, 1)),
+            rgba=numbers((*color, CLEAR_OPACITY if name == "clear" else 1)),
             metallic=numbers(metallic),
             roughness=numbers(roughness),
         )

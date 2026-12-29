@@ -40,6 +40,8 @@ LIFT_DRAWN = 260  # mm
 ARM_LINKS = [f"arm{i}_L" for i in range(1, 8)] + ["jawL_L", "jawR_L"]
 JAW_LINKS = ("jawL_L", "jawR_L")
 PART_NAMES = {part.id: part.name for part in robot.ALL_PARTS}
+UNLABELLED = ("W-", "CH-")  # cables are listed in reference/harness.csv
+BASE_WIDTH = 0.66  # m
 
 
 # ---- choosing and placing parts ----
@@ -74,13 +76,15 @@ _meshes = {}  # part id: (vertices, triangles)
 
 
 def placed_bodies(keep, joints=None, root=None, move=None):
-    """Bodies for a Scene, optionally relative to a root frame and pushed apart by move(part id, frame)."""
+    """Bodies for a Scene, optionally relative to a root frame and pushed apart by move(part id, frame).
+
+    Exploded views leave the cables out."""
     world = build.pose(joints)
     root_rotation, root_position = world[root] if root else (np.eye(3), np.zeros(3))
     bodies = []
     for instance in build.instances():
         part = instance.part
-        if not keep(part.id, instance.frame):
+        if not keep(part.id, instance.frame) or (move and part.mat == "CABLE"):
             continue
         if part.id not in _meshes:
             _meshes[part.id] = build.load_mesh(part.id)
@@ -135,6 +139,7 @@ def show(
     elif label:
         points = label_points(render, origin, scale, names)
     if label:
+        points = {name: point for name, point in points.items() if not name.startswith(UNLABELLED)}
         label_box = label_box or (x - 6, x + width + 6, y + 2, y + height - 2)
         balloons(ax, points, label_box, fontsize)
     if caption:
@@ -226,7 +231,7 @@ def a01():
     text = f"shoulder {shoulder} ({lowest} to {highest})"
     measure("+Y", (right, 0), (right, shoulder), (7, 0), text)
     measure("+Y", (right, 0), (right, 296), (13, 0), "deck 296")
-    measure("+Z", (-325, -325), (-325, 325), (-7, 0), "base 650")
+    measure("+Z", (-330, -330), (-330, 330), (-7, 0), "base 660")
 
     mass = load_analysis("perf_system")["mass"]
     _, camera = build.pose({"lift": robot.LIFT_TRAVEL})["tilt"]
@@ -237,7 +242,7 @@ def a01():
         f"Overall height {top:.0f} mm to the column cap.\n"
         f"Head camera centre is {eye - robot.LIFT_LOWEST - robot.LIFT_TRAVEL:.0f} mm above the shoulder line,\n"
         f"so it reaches {eye:.0f} mm with the lift fully up.\n"
-        f"Mass by calculation {mass:.1f} kg, fasteners and wiring not included.\n"
+        f"Mass by calculation {mass:.1f} kg, fasteners not included.\n"
         "Z = 0 is the floor. X is forward, Y is the robot's left.",
         fontsize=6.4,
         va="top",
@@ -655,7 +660,7 @@ def a11():
 
 
 def a12():
-    subtitle = "Four powered casters, steer axes at (\u00b1205, \u00b1205), trail 30 mm"
+    subtitle = "Open deck, four powered casters, steer axes at (\u00b1205, \u00b1205), trail 30 mm"
     fig, ax = sheet("Base layout", "A12", subtitle)
 
     def scene(*left_out):
@@ -664,31 +669,40 @@ def a12():
 
         return Scene(placed_bodies(keep, {}, "base"))
 
-    lid = ("BS-04", "SN-MID360", "EL-ESTOP")
-    box, caption = (62, 140, 128, 128), "lid removed, from +Z (front is to the right)"
-    origin, scale = show(ax, scene(*lid), "+Z", box, caption, fontsize=5.6)
+    upper_parts = ("EL-THOR", "EL-CLIP", "BS-05", "SN-MID360", "EL-ESTOP", "CM-13")
+    box = (62, 140, 128, 128)
+    caption = "computer, stands and belt guards removed, from +Z (front is to the right)"
+    origin, scale = show(ax, scene(*upper_parts), "+Z", box, caption, fontsize=5.6)
     box = (270, 140, 128 * 0.9, 128)
     show(ax, scene(), "-Z", box, "underside, from -Z", label=False)
-    start, end = (origin + np.array([x, -262]) * scale for x in (-205, 205))
-    dimension(ax, start, end, (0, 0.01), "410 between steer axes")
+    start, end = (origin + np.array([x, 330]) * scale for x in (-205, 205))
+    dimension(ax, start, end, (0, 5), "410 between steer axes")
     show(ax, scene(), "+X", (40, 30, 110, 78), "front", label=False)
-    box, caption = (225, 24, 130, 100), "skirt and lid removed"
-    show(ax, scene("BS-03", *lid), iso(1, -1, 0.7), box, caption, fontsize=5.6)
+    show(ax, scene(), iso(1, -1, 0.7), (225, 24, 130, 100), "all parts", fontsize=5.6)
     return fig
 
 
 EXPLODED_CASTER = {
     "CM-06": (0, 90, 0),
     "CM-05": (0, 40, 0),
-    "RS06": (0, 0, 0),
-    "CM-01": (0, 0, 0),
-    "CM-02": (0, 0, 60),
-    "EL-SLIP": (0, 0, 110),
-    "CM-07": (0, 0, 160),
-    "BR-RB5013": (0, 0, 190),
-    "CM-03": (0, 0, 250),
-    "RS02": (0, 0, 330),
-    "CM-04": (0, 0, 390),
+    "RS06": (0, -40, 0),
+    "CM-01": (0, 0, 40),
+    "CM-10": (0, -90, 0),
+    "CM-11": (0, 200, 0),
+    "CM-12": (0, 130, 0),
+    "BR-6902": (0, 170, 0),
+    "CM-02": (0, 0, 90),
+    "CM-07": (0, 0, 140),
+    "BR-RB5013": (0, 0, 170),
+    "CM-03": (0, 0, 220),
+    "CM-04": (0, 0, 220),
+    "RS02": (0, 0, 260),
+    "CM-08": (0, 0, 300),
+    "CM-09": (0, 0, 300),
+    "BL-STEER": (0, 0, 340),
+    "CM-14": (0, 0, 340),
+    "CM-13": (0, 0, 400),
+    "EL-SLIP": (0, 0, 450),
 }
 
 
@@ -712,7 +726,7 @@ def a13():
     show(ax, scene, "+X", box, caption, clip=0, fontsize=5.6, label_box=labels)
 
     def explode(part_id, frame):
-        return EXPLODED_CASTER[part_id]
+        return EXPLODED_CASTER.get(part_id, (0, 0, 0))
 
     exploded = Scene(placed_bodies(caster, {}, "steer0", explode))
     show(ax, exploded, iso(1, 1.2, 0.4), (308, 24, 58, 245), "exploded", fontsize=5.6)
@@ -792,7 +806,9 @@ def a16():
     for lift, color, name in ((0.72, CHART_BLUE, "lift down"), (1.24, CHART_ORANGE, "lift up")):
         chart.plot(slice_[:, 0], slice_[:, 2] + lift, ".", color=color, label=name, **dots)
     chart.axhline(0, color=INK, lw=1)
-    chart.add_patch(plt.Rectangle((-0.325, 0.04), 0.65, 0.256, fc="#ddd", ec=INK, lw=0.6))
+    chart.add_patch(
+        plt.Rectangle((-BASE_WIDTH / 2, 0.04), BASE_WIDTH, 0.256, fc="#ddd", ec=INK, lw=0.6)
+    )
     chart.legend(fontsize=6, markerscale=12, loc="upper left")
     chart.set_aspect("equal")
     chart.set_ylim(-0.15, 2.1)
@@ -802,7 +818,11 @@ def a16():
     slice_ = hands[np.abs(hands[:, 2] + 0.15) < 0.06]
     for sign, color, name in ((1, CHART_BLUE, "left"), (-1, CHART_ORANGE, "right")):
         chart.plot(slice_[:, 0], sign * slice_[:, 1], ".", color=color, label=name, **dots)
-    chart.add_patch(plt.Rectangle((-0.325, -0.325), 0.65, 0.65, fc="none", ec=INK, lw=0.6))
+    chart.add_patch(
+        plt.Rectangle(
+            (-BASE_WIDTH / 2, -BASE_WIDTH / 2), BASE_WIDTH, BASE_WIDTH, fc="none", ec=INK, lw=0.6
+        )
+    )
     chart.legend(fontsize=6, markerscale=12, loc="upper left")
     chart.set_aspect("equal")
 
@@ -866,7 +886,7 @@ def a17():
     block(144, 225, 50, 34, text, POWER)
     wire([(66, 242), (80, 242)], RED, 2)
     wire([(130, 242), (144, 242)], RED, 2)
-    block(144, 185, 50, 24, "DC-DC, always on\n19 V 200 W, 12 V 60 W", POWER)
+    block(144, 185, 50, 24, "DC-DC, always on\n24 V 240 W", POWER)
     wire([(73, 242), (73, 197), (144, 197)], RED, 1.2)
 
     # Computers.
@@ -903,7 +923,7 @@ def a17():
         "Bus load: 4 nodes x (command + reply) x 500 Hz x about 0.15 ms per extended frame = 60 %.\n"
         "Each drive closes its own torque, damping and stiffness loop, so a late frame holds the last safe set-point, and the watchdog then damps to a stop.\n"
         "Arm harness: 48 V pair 14 AWG to the elbow and 18 AWG to the hand, CAN twisted pair, USB 3. Service loops sit at J1, J3 and J5; those joints are limited, so no arm slip rings are needed.\n"
-        "Each steer axis turns without limit through a slip ring (EL-SLIP). Harness, connectors and cable clips are not modelled.",
+        "Each steer axis turns without limit through a slip ring (EL-SLIP). Cable routes, lengths, gauges, fuses and connectors are in reference/harness.csv.",
         fontsize=6.6,
         va="top",
         linespacing=1.7,

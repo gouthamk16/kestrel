@@ -1,10 +1,15 @@
-"""Interference in the zero pose with the lift fully up: boolean-intersect every pair of placed solids whose boxes overlap."""
+"""Interference in the zero pose with the lift fully up: boolean-intersect every pair of placed solids whose boxes overlap.
+
+python interfere.py               every pair; writes the result to ../analysis/interference.json
+python interfere.py CM-03 CM-04   only the pairs with these parts in them; the stored result is kept
+"""
 
 import itertools
 import json
 import math
 import os
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -21,6 +26,7 @@ INTENDED = [
     ("BL-LIFT", "TS-"),
     ("GR-03", "GR-04"),
     ("TS-10", "TS-0"),
+    ("BL-STEER", "CM-0"),
 ]
 MIN_BOX_OVERLAP = 0.05  # mm, for a pair to be worth a test
 REPORTED_VOLUME = 5  # mm3
@@ -95,11 +101,26 @@ def overlapping_boxes(instances, solids, world):
     return pairs
 
 
+def tested_instances():
+    """Everything but the right arm and the cables, which harness_check.py covers.
+
+    All four wheel corners are in, because each has different neighbours.
+    """
+    return [
+        instance
+        for instance in build.instances()
+        if not instance.frame.endswith("_R") and not instance.part.id.startswith(("W-", "CH-"))
+    ]
+
+
 def main():
+    only = set(sys.argv[1:])
     solids = build.build()
     world = build.pose({"lift": robot.LIFT_TRAVEL})
-    instances = build.unique_instances()
+    instances = tested_instances()
     pairs = overlapping_boxes(instances, solids, world)
+    if only:
+        pairs = [(i, j) for i, j in pairs if {instances[i].part.id, instances[j].part.id} & only]
     print("pairs", len(pairs))
 
     def test(pair):
@@ -131,8 +152,9 @@ def main():
     for overlap in overlaps:
         mark = "fit " if overlap["intended"] else "****"
         print(mark, *(overlap[key] for key in ("a", "a_link", "b", "b_link", "mm3")))
-    with open(OUTPUT, "w") as file:
-        json.dump(dict(pairs_tested=len(pairs), overlaps=overlaps), file, indent=1)
+    if not only:
+        with open(OUTPUT, "w") as file:
+            json.dump(dict(pairs_tested=len(pairs), overlaps=overlaps), file, indent=1)
 
 
 if __name__ == "__main__":

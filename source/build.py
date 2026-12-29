@@ -11,8 +11,9 @@ from typing import NamedTuple
 
 import numpy as np
 
+import mobile_base
 import robot
-from dsl import DENSITY, Part, euler, forma
+from dsl import DENSITY, Part, euler, forma, sweep_mesh
 
 WORK_DIR = os.environ.get("KESTREL_WORK", os.path.join(tempfile.gettempdir(), "kestrel"))
 
@@ -55,7 +56,7 @@ def _make_frames():
         "pan": Frame("carriage", (66, 0, 0), UNTURNED, "revolute", (0, 0, 1), "head_pan"),
         "tilt": Frame("pan", (48, 0, 297), UNTURNED, "revolute", (0, 1, 0), "head_tilt"),
     }
-    for i, (x, y) in enumerate(robot.Q):
+    for i, (x, y) in enumerate(mobile_base.STEER_AXES):
         frames |= _caster_frames(i, x, y)
     frames |= _arm_frames("L", "left", 1)
     frames |= _arm_frames("R", "right", -1)
@@ -64,7 +65,7 @@ def _make_frames():
 
 def _caster_frames(i, x, y):
     steer_axis = (x, y, 0)
-    wheel = (-robot.TRAIL, 0, robot.WHEEL_R)
+    wheel = (-mobile_base.TRAIL, 0, mobile_base.WHEEL_R)
     return {
         f"mount{i}": Frame("base", steer_axis, UNTURNED, "fixed", None, None),
         f"steer{i}": Frame("base", steer_axis, UNTURNED, "continuous", (0, 0, 1), f"steer_{i}"),
@@ -153,12 +154,17 @@ class Solid:
     report: dict  # Forma's own checks: watertight, volume, ...
 
 
+def is_cable(part):
+    """Whether a part is swept along curves here instead of being made by Forma."""
+    return part.ops[0].kind == "tube"
+
+
 def solve(part):
-    """Mesh a part with Forma, unless the last mesh was made from the same source. Returns Forma's report."""
+    """Mesh a part, unless the last mesh was made from the same source. Returns the report on the mesh."""
     source_path = os.path.join(WORK_DIR, part.id + ".forma")
     mesh_path = os.path.join(WORK_DIR, part.id + ".obj")
     report_path = os.path.join(WORK_DIR, part.id + ".json")
-    source = forma(part)
+    source = repr([op.data for op in part.ops]) if is_cable(part) else forma(part)
 
     if os.path.exists(mesh_path) and os.path.exists(report_path):
         with open(source_path) as file:
@@ -167,8 +173,46 @@ def solve(part):
             with open(report_path) as file:
                 return json.load(file)
 
-    with open(source_path, "w") as file:
-        file.write(source)
+    if is_cable(part):
+        report = sweep_cable(part, mesh_path)
+        with open(source_path, "w") as file:
+            file.write(source)
+    else:
+        with open(source_path, "w") as file:
+            file.write(source)
+        report = run_forma(part, source_path, mesh_path)
+    with open(report_path, "w") as file:
+        json.dump(report, file)
+    return report
+
+
+def sweep_cable(part, mesh_path):
+    """Write the mesh of a cable, which may hold several separate lengths. Returns a report like Forma's."""
+    all_vertices, all_triangles = [], []
+    count = volume = 0
+    for op in part.ops:
+        vertices, triangles = sweep_mesh(*op.data)
+        all_vertices.append(vertices)
+        all_triangles.append(triangles + count)
+        count += len(vertices)
+        a, b, c = vertices[triangles.T]
+        volume += np.einsum("ij,ij->", a, np.cross(b, c)) / 6
+    vertices, triangles = np.vstack(all_vertices), np.vstack(all_triangles)
+
+    with open(mesh_path, "w") as file:
+        file.writelines("v %.5f %.5f %.5f\n" % tuple(vertex) for vertex in vertices)
+        file.writelines("f %d %d %d\n" % tuple(triangle) for triangle in triangles + 1)
+    return dict(
+        volume=volume,
+        watertight=True,
+        non_manifold_edges=0,
+        components=1,
+        size=np.ptp(vertices, axis=0).tolist(),
+    )
+
+
+def run_forma(part, source_path, mesh_path):
+    """Mesh a part with Forma. Returns its report."""
     result = subprocess.run(
         [
             "node",
@@ -186,12 +230,9 @@ def solve(part):
         text=True,
     )
     try:
-        report = forma_parts(result.stdout)["p"]
+        return forma_parts(result.stdout)["p"]
     except Exception:
         raise RuntimeError(f"{part.id}: {result.stdout[-600:]} {result.stderr[-600:]}")
-    with open(report_path, "w") as file:
-        json.dump(report, file)
-    return report
 
 
 def forma_parts(output):

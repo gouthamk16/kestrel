@@ -1,0 +1,30 @@
+[
+ {
+  "corner": 0,
+  "smallest_gap_mm": 9.5,
+  "at_deg": 168,
+  "to": "BS-06.base",
+  "swing_radius_mm": 106.8
+ },
+ {
+  "corner": 1,
+  "smallest_gap_mm": 9.5,
+  "at_deg": 168,
+  "to": "BS-06.base",
+  "swing_radius_mm": 106.8
+ },
+ {
+  "corner": 2,
+  "smallest_gap_mm": 9.5,
+  "at_deg": 12,
+  "to": "BS-06.base",
+  "swing_radius_mm": 106.8
+ },
+ {
+  "corner": 3,
+  "smallest_gap_mm": 9.5,
+  "at_deg": 12,
+  "to": "BS-06.base",
+  "swing_radius_mm": 106.8
+ }
+]

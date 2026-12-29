@@ -364,8 +364,13 @@ def main():
     os.makedirs(f"{OUT}/stl", exist_ok=True)
     write_glb(solids, f"{OUT}/KESTREL.glb")
     write_urdf(solids, f"{OUT}/kestrel.urdf")
+    made = {part.id for part in robot.ALL_PARTS if not build.is_cable(part)}
+    for name in os.listdir(f"{OUT}/stl"):
+        if name.removesuffix(".stl") not in made:  # a part that no longer exists
+            os.remove(f"{OUT}/stl/{name}")
     for part_id, solid in solids.items():
-        write_stl(solid.vertices, solid.triangles, f"{OUT}/stl/{part_id}.stl")
+        if part_id in made:
+            write_stl(solid.vertices, solid.triangles, f"{OUT}/stl/{part_id}.stl")
     print(
         {name: os.path.getsize(f"{OUT}/{name}") for name in ("KESTREL.glb", "kestrel.urdf")},
         len(os.listdir(f"{OUT}/stl")),

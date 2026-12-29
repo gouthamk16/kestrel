@@ -21,7 +21,7 @@ NUDGE = (0.004, 0.004, 0.002)  # m, m and rad, for numeric derivatives
 START_SHIFTS = ((0, 0, 0), (0, 0.15, 0), (0, -0.15, 0), (0.15, 0, 0), (-0.15, 0, 0))
 GOOD_MISFIT = 0.03  # m
 ACCEPTED_FIT = 0.7
-CERTAIN_FIT = 0.94  # wrong places have scored up to .92
+CERTAIN_FIT = 0.98  # wrong places have scored up to .978, right ones .984 and more
 
 
 class DepthShot(NamedTuple):
@@ -43,8 +43,9 @@ class MapMatcher:
     `sim` must already hold the robot where it believes it is, with nothing loose around it.
     """
 
-    def __init__(self, model, sim, is_robot, shots, pixel_rays, rng):
+    def __init__(self, model, sim, is_robot, cables, shots, pixel_rays, rng):
         self.model, self.sim = model, sim
+        self.cables = cables
         self.is_robot = is_robot
         self.head_camera_body = model.camera("head").bodyid[0]
         # One extra False at the end, so that index -1, a ray that hit nothing, is no door.
@@ -88,6 +89,7 @@ class MapMatcher:
         self.measured = self.measured[~shows_robot]
         self.sim.qpos[2] = -50
         mujoco.mj_kinematics(self.model, self.sim)
+        self.cables.place(self.sim)
 
     def _cast(self, pose, pixels, groups):
         """Measured minus mapped distance along the rays of some pixels, and the geoms they hit (-1 for none)."""

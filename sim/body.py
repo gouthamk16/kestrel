@@ -78,6 +78,7 @@ class Body:
     def _read_model(self):
         model = self.model
         self.is_robot = model.body_rootid == model.body_rootid[self.robot.base]
+        self.is_robot[self.robot.cables.bodies] = True
         self.is_fixed = model.body_weldid == 0
         self.floor = model.geom("floor").id
         self.focal_length = {  # pixels
@@ -259,8 +260,12 @@ class Body:
         def head_rays(rows, columns):
             return self._pixel_rays("head", rows, columns)
 
-        matcher = MapMatcher(self.model, self.map, self.is_robot, shots, head_rays, self.rng)
+        cables = self.robot.cables
+        matcher = MapMatcher(
+            self.model, self.map, self.is_robot, cables, shots, head_rays, self.rng
+        )
         self.imagine()
+        cables.place(self.map)
         return matcher.match(self.robot.base_pose())
 
     # ---- checking against the map ----

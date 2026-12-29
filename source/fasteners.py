@@ -8,6 +8,7 @@ from typing import NamedTuple
 import numpy as np
 
 import build
+import components
 import robot
 from dsl import AXES, centres
 
@@ -308,7 +309,9 @@ def schedule():
         grip = material_length(hole)
         if threads:
             mate = threads[0].part_id
-            dead = robot.MOTORS[mate].rear.clear_depth if "body mount" in threads[0].label else 0
+            dead = (
+                components.MOTORS[mate].rear.clear_depth if "body mount" in threads[0].label else 0
+            )
             length = screw_length(threads[0], grip, dead)
         else:
             mate = "nut" if "cross" in hole.label else hole.label.split()[0]

@@ -1,54 +1,54 @@
 {
  "reach forward | 0 kg": {
-  "duty": 0.45,
-  "time_s": 0.171,
+  "duty": 0.49,
+  "time_s": 0.178,
   "path_m": 0.213,
-  "peak_mps": 2.35
+  "peak_mps": 2.26
  },
  "reach forward | 1 kg": {
   "duty": 0.55,
-  "time_s": 0.205,
+  "time_s": 0.209,
   "path_m": 0.213,
-  "peak_mps": 1.97
+  "peak_mps": 1.93
  },
  "reach forward | 3 kg": {
-  "duty": 0.9,
-  "time_s": 0.406,
+  "duty": 0.88,
+  "time_s": 0.417,
   "path_m": 0.213,
-  "peak_mps": 0.99
+  "peak_mps": 0.97
  },
  "table to shelf | 0 kg": {
-  "duty": 0.96,
-  "time_s": 0.369,
+  "duty": 0.97,
+  "time_s": 0.377,
   "path_m": 0.713,
-  "peak_mps": 3.65
+  "peak_mps": 3.57
  },
  "table to shelf | 1 kg": {
   "duty": 1.0,
-  "time_s": 0.53,
+  "time_s": 0.54,
   "path_m": 0.713,
-  "peak_mps": 2.54
+  "peak_mps": 2.49
  },
  "table to shelf | 3 kg": {
   "duty": 1.0,
-  "time_s": 1.061,
+  "time_s": 1.088,
   "path_m": 0.713,
-  "peak_mps": 1.27
+  "peak_mps": 1.24
  },
  "side to side | 0 kg": {
   "duty": 0.38,
-  "time_s": 0.233,
+  "time_s": 0.236,
   "path_m": 0.7,
-  "peak_mps": 5.67
+  "peak_mps": 5.59
  },
  "side to side | 1 kg": {
   "duty": 0.38,
-  "time_s": 0.308,
+  "time_s": 0.311,
   "path_m": 0.7,
-  "peak_mps": 4.29
+  "peak_mps": 4.25
  },
  "side to side | 3 kg": {
-  "duty": 0.47,
+  "duty": 0.46,
   "time_s": 0.454,
   "path_m": 0.7,
   "peak_mps": 2.91

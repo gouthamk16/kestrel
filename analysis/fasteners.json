@@ -1,5 +1,5 @@
 {
- "holes": 350,
+ "holes": 418,
  "blocked": [
   [
    "TS-04",
@@ -40,21 +40,175 @@
     370
    ],
    "+y side: ['TS-03']; -y side: ['TS-03']"
+  ],
+  [
+   "CM-05",
+   "wheel0",
+   "RS06 output flange, M4 clear",
+   [
+    10.4,
+    6.0
+   ],
+   "+y side: ['CM-12']; -y side: ['RS06']"
+  ],
+  [
+   "CM-05",
+   "wheel0",
+   "RS06 output flange, M4 clear",
+   [
+    0.0,
+    12.0
+   ],
+   "+y side: ['CM-12']; -y side: ['RS06']"
+  ],
+  [
+   "CM-05",
+   "wheel0",
+   "RS06 output flange, M4 clear",
+   [
+    -10.4,
+    6.0
+   ],
+   "+y side: ['CM-12']; -y side: ['RS06']"
+  ],
+  [
+   "CM-05",
+   "wheel0",
+   "RS06 output flange, M4 clear",
+   [
+    -10.4,
+    -6.0
+   ],
+   "+y side: ['CM-12']; -y side: ['RS06']"
+  ],
+  [
+   "CM-05",
+   "wheel0",
+   "RS06 output flange, M4 clear",
+   [
+    -0.0,
+    -12.0
+   ],
+   "+y side: ['CM-12']; -y side: ['RS06']"
+  ],
+  [
+   "CM-05",
+   "wheel0",
+   "RS06 output flange, M4 clear",
+   [
+    10.4,
+    -6.0
+   ],
+   "+y side: ['CM-12']; -y side: ['RS06']"
+  ],
+  [
+   "CM-03",
+   "mount0",
+   "deck bolt, M5 clear",
+   [
+    40.3,
+    40.3
+   ],
+   "+z side: ['CM-14']; -z side: ['BS-01']"
+  ],
+  [
+   "CM-03",
+   "mount0",
+   "deck bolt, M5 clear",
+   [
+    -55.1,
+    14.8
+   ],
+   "+z side: ['CM-14']; -z side: ['BS-01']"
+  ],
+  [
+   "CM-03",
+   "mount0",
+   "deck bolt, M5 clear",
+   [
+    14.8,
+    -55.1
+   ],
+   "+z side: ['CM-14']; -z side: ['BS-01']"
+  ],
+  [
+   "CM-04",
+   "mount0",
+   "RS02 body mount, M3 clear",
+   [
+    -80.2,
+    -35.5
+   ],
+   "+z side: ['RS02']; -z side: ['BS-01']"
+  ],
+  [
+   "CM-04",
+   "mount0",
+   "RS02 body mount, M3 clear",
+   [
+    -100.6,
+    -49.8
+   ],
+   "+z side: ['RS02']; -z side: ['BS-01']"
+  ],
+  [
+   "CM-04",
+   "mount0",
+   "RS02 body mount, M3 clear",
+   [
+    -107.1,
+    -73.9
+   ],
+   "+z side: ['RS02']; -z side: ['BS-01']"
+  ],
+  [
+   "CM-04",
+   "mount0",
+   "RS02 body mount, M3 clear",
+   [
+    -73.9,
+    -107.1
+   ],
+   "+z side: ['RS02']; -z side: ['BS-01']"
+  ],
+  [
+   "CM-04",
+   "mount0",
+   "RS02 body mount, M3 clear",
+   [
+    -49.8,
+    -100.6
+   ],
+   "+z side: ['RS02']; -z side: ['BS-01']"
+  ],
+  [
+   "CM-04",
+   "mount0",
+   "RS02 body mount, M3 clear",
+   [
+    -35.5,
+    -80.2
+   ],
+   "+z side: ['RS02']; -z side: ['BS-01']"
   ]
  ],
  "no_thread": {
   "clear hole without thread": {
    "SH-01 carriage: RS04 body mount, M4 clear": 10,
    "TS-03 torso: column cross bolt, M6 clear": 4,
-   "TS-04 torso: foot cross bolt, M6 clear": 4
+   "TS-04 torso: foot cross bolt, M6 clear": 4,
+   "CM-12 wheel0: rim and motor bolt, M4 clear": 6
   },
   "thread facing thread": {},
   "thread without screw": {
    "WR-02 arm7_L: palm post, M4 tapped": 4,
    "GR-01 arm7_L: MGN9 rail screw, M3 tapped, 20 pitch": 16,
    "TS-04 torso: MGN15 rail screw, M3 tapped, 40 pitch": 38,
-   "TS-05 carriage: spring clamp, M5 tapped": 2,
-   "BS-01 base: steer housing, M5 tapped": 24
+   "TS-05 carriage: spring clamp, M5 tapped": 1,
+   "BS-01 base: steer housing, M5 tapped": 27,
+   "BS-03 base: device grid, M4 tapped, 28 pitch": 70,
+   "BS-04 base: device grid, M4 tapped, 28 pitch": 24,
+   "TS-15 carriage: chain end, M4 tapped": 2
   }
  }
 }

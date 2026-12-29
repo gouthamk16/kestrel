@@ -5,6 +5,7 @@ Shapes are drawn as a flat profile in (u, v) and extruded along an axis from `lo
 axis z -> (u, v) = (x, y); axis y -> (u, v) = (x, z); axis x -> (u, v) = (y, z).
 
 Shapes: plate (hull of circles), cyl, poly, box. Wrap one in cut() to remove it instead of adding it.
+A tube is a cable: it is swept along a curve here, not made by Forma.
 """
 
 import math
@@ -23,6 +24,8 @@ DENSITY = {  # kg/mm3
     "PU": 1.20e-6,
     "ABS": 1.05e-6,
     "RUBBER": 1.30e-6,
+    "PC": 1.20e-6,
+    "CABLE": 2.6e-6,
 }
 
 
@@ -30,11 +33,11 @@ DENSITY = {  # kg/mm3
 class Op:
     """One step in making a part: a shape that is added, or cut away."""
 
-    kind: str  # plate | cyl | box | poly
+    kind: str  # plate | cyl | box | poly | tube
     axis: str
-    data: (
-        tuple  # plate: circles (u, v, r); cyl: (u, v, r); box: (min, max) for x, y, z; poly: points
-    )
+    # plate: circles (u, v, r); cyl: (u, v, r); box: (min, max) for x, y, z; poly: points;
+    # tube: (points (x, y, z), r)
+    data: tuple
     lo: float
     hi: float
     label: str
@@ -85,6 +88,12 @@ def poly(axis, pts, lo, hi, label, **options):
 def box(x, y, z, label, **options):
     """x, y, z are (min, max) ranges."""
     return Op("box", "z", (x, y, z), z[0], z[1], label, **options)
+
+
+def tube(path, r, label, **options):
+    """A round cable of radius r along a smooth curve through path, a list of (x, y, z)."""
+    points = tuple(tuple(float(c) for c in point) for point in path)
+    return Op("tube", "z", (points, r), 0, 0, label, **options)
 
 
 def cut(op):
@@ -176,6 +185,7 @@ def euler(degrees):
 def aim(out, cable):
     """XYZ Euler angles that point a motor's +Z along out and its +X, the cable side, along cable."""
     z, x = np.array(out, float), np.array(cable, float)
+    x = x / np.linalg.norm(x)
     rotation = np.column_stack([x, np.cross(z, x), z])
     if abs(rotation[2, 0]) > 0.9999:  # pointing straight up or down: x and z turn the same way
         about_x, about_z = math.atan2(-rotation[1, 2], rotation[1, 1]), 0.0
@@ -187,6 +197,111 @@ def aim(out, cable):
     angles = tuple(round(math.degrees(a), 6) + 0.0 for a in (about_x, about_y, about_z))
     assert np.allclose(euler(angles), rotation, atol=1e-6)
     return angles
+
+
+# ---- cables ----
+LEAST_BEND = 3.0  # least bend radius of a bundle along its centre line, in bundle radii
+
+
+def bend_radii(points):
+    """Bend radius at every inner point of a polyline: that of the circle through it and its neighbours."""
+
+    def length(vectors):
+        return np.linalg.norm(vectors, axis=1)
+
+    a, b, c = points[:-2], points[1:-1], points[2:]
+    twice_area = length(np.cross(b - a, c - a))
+    return length(b - a) * length(c - b) * length(c - a) / np.maximum(2 * twice_area, 1e-9)
+
+
+def distances_along(points):
+    """How far along a polyline each of its points is."""
+    return np.r_[0, np.cumsum(np.linalg.norm(np.diff(points, axis=0), axis=1))]
+
+
+def resampled(points, distances):
+    """Points at these distances along a polyline."""
+    along = distances_along(points)
+    return np.column_stack([np.interp(distances, along, points[:, i]) for i in range(3)])
+
+
+def curve(path, step=4.0, bend=0.0):
+    """Points about step mm apart on a smooth curve through path.
+
+    Corners tighter than the bend radius are relaxed, as a real cable would.
+    """
+    points = _spline(path, step)
+    if not bend:
+        return points
+    length = distances_along(points)[-1]
+    points = resampled(points, np.linspace(0, length, max(4, int(length / step) + 1)))
+    for _ in range(3000):
+        too_tight = bend_radii(points) < bend
+        if not too_tight.any():
+            break
+        # Pull each tight corner, and two points either side of it, halfway towards a straight line.
+        pulled = np.convolve(too_tight, [1, 1, 1, 1, 1], "same") > 0
+        midpoints = (points[:-2] + points[2:]) / 2
+        points[1:-1] += 0.5 * pulled[:, None] * (midpoints - points[1:-1])
+    return points
+
+
+def _spline(path, step):
+    """Centripetal Catmull-Rom curve through path. This form has no loops or overshoot."""
+    path = np.array(path, float)
+    before, after = 2 * path[0] - path[1], 2 * path[-1] - path[-2]
+    path = np.vstack([before, path, after])
+    points = [path[1]]
+    for a, b, c, d in zip(path, path[1:], path[2:], path[3:]):
+        ab, bc, cd = (
+            max(np.linalg.norm(end - start), 1e-9) ** 0.5 for start, end in ((a, b), (b, c), (c, d))
+        )
+        slope_b = bc * ((b - a) / ab - (c - a) / (ab + bc) + (c - b) / bc)
+        slope_c = bc * ((c - b) / bc - (d - b) / (bc + cd) + (d - c) / cd)
+        count = max(2, int(np.ceil(np.linalg.norm(c - b) / step)))
+        for t in np.arange(1, count + 1) / count:
+            points.append(
+                (2 * t**3 - 3 * t * t + 1) * b
+                + (t**3 - 2 * t * t + t) * slope_b
+                + (3 * t * t - 2 * t**3) * c
+                + (t**3 - t * t) * slope_c
+            )
+    return np.array(points)
+
+
+def sweep_mesh(path, r, sides=10):
+    """Closed tube mesh around a curve: vertices and triangles."""
+    points = curve(path, bend=LEAST_BEND * r)
+    count = len(points)
+    tangents = np.gradient(points, axis=0)
+    tangents /= np.linalg.norm(tangents, axis=1)[:, None]
+
+    # Carry one sideways direction along the curve, so that the rings do not twist.
+    is_upright = abs(tangents[0][2]) >= 0.9
+    sideways = np.cross(tangents[0], [1.0, 0, 0] if is_upright else [0, 0, 1.0])
+    angles = 2 * np.pi * np.arange(sides) / sides
+    rings = []
+    for point, tangent in zip(points, tangents):
+        sideways = sideways - tangent * (sideways @ tangent)
+        sideways /= np.linalg.norm(sideways)
+        across = np.cross(tangent, sideways)
+        circle = np.cos(angles)[:, None] * sideways + np.sin(angles)[:, None] * across
+        rings.append(point + r * circle)
+    vertices = np.vstack([*rings, points[0], points[-1]])
+
+    triangles = []
+    for ring in range(count - 1):
+        for side in range(sides):
+            p = ring * sides + side
+            q = ring * sides + (side + 1) % sides
+            triangles += [(p, q, q + sides), (p, q + sides, p + sides)]
+    first_centre, last_centre = count * sides, count * sides + 1
+    last_ring = (count - 1) * sides
+    for side in range(sides):
+        following = (side + 1) % sides
+        triangles.append((first_centre, following, side))
+        triangles.append((last_centre, last_ring + side, last_ring + following))
+    return vertices, np.array(triangles)
 
 
 # ---- output ----
@@ -248,6 +363,10 @@ def _point(values):
 
 def describe(op):
     """Plain-language dimensions for the build table."""
+    if op.kind == "tube":
+        path, radius = op.data
+        points = " ".join("(%g, %g, %g)" % point for point in path)
+        return f"Cable D{2 * radius:g} through {points}"
     u, v = {"x": "yz", "y": "xz", "z": "xy"}[op.axis]
     span = f"{op.axis} {_number(op.lo)} to {_number(op.hi)}"
     if op.kind == "cyl":

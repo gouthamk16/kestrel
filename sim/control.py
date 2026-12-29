@@ -11,8 +11,10 @@ import numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "source"))
 import kinematics
+import mobile_base
 import performance
 import robot
+from cables import Cables
 
 SIDES = ("left", "right")
 WHEELS = range(4)
@@ -89,12 +91,15 @@ JOINT_SPEED = np.array([3, 3, 4, 4, 6, 6, 6] * 2 + [0.6, 1.5, 4, 4.0])
 # Tracking stiffness, as a natural frequency in rad/s.
 STIFFNESS = np.array([22, 22, 26, 26, 34, 34, 34] * 2 + [14, 14, 24, 24.0])
 
-WHEEL_TRAIL = robot.TRAIL / 1e3  # m
-WHEEL_RADIUS = robot.WHEEL_R / 1e3  # m
+WHEEL_TRAIL = mobile_base.TRAIL / 1e3  # m
+WHEEL_RADIUS = mobile_base.WHEEL_R / 1e3  # m
 MIRROR = performance.build.MIRROR
 MAX_OPENING = 0.09  # widest jaw opening, m
 MAX_GRIP = 140  # N
 MAX_TURN_RATE = 2.5  # of the base, rad/s
+# 240 rpm, inside the 250 to 300 rpm the casters' slip rings are rated for.
+MAX_STEER_RATE = 25.0  # rad/s
+CABLE_UPDATE_STEPS = 15  # about 30 times a second: this only moves pictures
 LIMIT_MARGIN = 0.05  # arm targets stay this far inside the joint limits, rad
 ELBOW_SWIVELS = np.linspace(-np.pi, np.pi, 73)
 
@@ -111,6 +116,8 @@ class Kestrel:
         self.wheel_positions = model.body_pos[[model.body(f"steer{i}").id for i in WHEELS], :2]
         self.mass_matrix = np.zeros((model.nv, model.nv))
         self.lift_spring_force = model.actuator("lift_spring").biasprm[0]
+        self.cables = Cables(model)
+        self.step_count = 0
         self.set_mode("shared")
         self.reset()
 
@@ -398,6 +405,7 @@ class Kestrel:
         )
         rolling = (velocity[0] * cos + velocity[1] * sin) / WHEEL_RADIUS
         steering = (velocity[1] * cos - velocity[0] * sin) / WHEEL_TRAIL - turn
+        steering = np.clip(steering, -MAX_STEER_RATE, MAX_STEER_RATE)
         return np.concatenate(
             [
                 4.0 * (rolling - self.data.qvel[self.drive_dof]),
@@ -408,7 +416,7 @@ class Kestrel:
     def _ramp_base_speed(self, dt):
         """Bring the base speed towards the command, no faster than the lift height allows without tipping."""
         lift_height = self.data.qpos[self.body_qpos[LIFT]]
-        max_step = np.interp(lift_height, [0, 0.26, 0.52], [2.3, 1.9, 1.7]) * dt
+        max_step = np.interp(lift_height, [0, 0.26, 0.52], [2.2, 1.8, 1.6]) * dt
 
         wanted = self.base_command
         standing = not np.any(wanted) and np.abs(self.base_speed).max() < 1e-3
@@ -425,6 +433,9 @@ class Kestrel:
     def update(self):
         """Set the motor torques for the next physics step."""
         dt = self.model.opt.timestep
+        if self.step_count % CABLE_UPDATE_STEPS == 0:
+            self.cables.update(self.data)
+        self.step_count += 1
         if self.reckoned_pose is not None:
             self._dead_reckon(dt)
 

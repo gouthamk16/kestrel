@@ -37,6 +37,7 @@ MATERIAL_NAMES = {
     "TPU": "TPU 85A",
     "PU": "PU 90A",
     "ABS": "ABS 4 mm",
+    "PC": "Polycarbonate",
     "BUY": "bought in",
 }
 
@@ -402,7 +403,8 @@ def draw_part(part_id):
 
 
 def main():
-    part_ids = sys.argv[1:] or list(robot.PARTS_BY_ID)
+    # Cables, their clips and the cable chain have no sheets.
+    part_ids = sys.argv[1:] or [part.id for part in robot.ALL_PARTS if not build.is_cable(part)]
     with ProcessPoolExecutor(12) as pool:
         results = list(pool.map(draw_part, part_ids))
     small = [result for result in results if result[1] < SMALL_TEXT]

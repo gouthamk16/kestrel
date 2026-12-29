@@ -12,6 +12,7 @@ import numpy as np
 
 import build
 import kinematics
+import mobile_base
 import robot
 
 GRAVITY = 9.81
@@ -661,7 +662,7 @@ def base(robot_links, job):
     result = {}
     for height in (0, 260, 520):
         mass, centre = whole_robot(robot_links, build.pose({**ready, "lift": height}))
-        margin = robot.CASTER - robot.TRAIL - np.abs(centre[:2]).max()
+        margin = mobile_base.CASTER - mobile_base.TRAIL - np.abs(centre[:2]).max()
         tip_acceleration = float(GRAVITY * margin / centre[2])
         result[height] = dict(mass=mass, com=centre.tolist(), tip_accel=tip_acceleration)
         print(

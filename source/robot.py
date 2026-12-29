@@ -1,24 +1,21 @@
 """KESTREL: every part of the robot, in millimetres. Left arm is modelled; the right arm is its mirror.
 
 Each part() call is one part, built up from the shapes in dsl.py: added in order, or cut away with
-cut(). mount() and output() add the features a motor needs on its rear and on its output side.
+cut(). The arms, the lift and the head are here; the base is in mobile_base.py and the wiring in harness.py.
 """
 
 import math
-from typing import NamedTuple
 
-import numpy as np
-
-from dsl import AXES, Part, aim, box, cut, cyl, euler, plate, poly
+import harness
+import mobile_base
+from components import ALL_PARTS, bearing, belt, buy, holes, motor, mount, output, part, pulley
+from dsl import box, cut, cyl, plate, poly
 
 # ───────────────────────── MAIN DIMENSIONS ─────────────────────────
 UPPER_ARM, FOREARM, HAND = 310, 280, 170  # shoulder to elbow to wrist to fingertips
 SHOULDER = (110, 220, 0)  # left shoulder centre in the carriage frame
 SHOULDER_SWEEP = 20  # J1 axis yawed forward, deg
 LIFT_LOWEST, LIFT_TRAVEL = 720, 520  # carriage height range above ground
-CASTER = 205  # steer axes at (+-205, +-205)
-TRAIL = 30  # caster offset
-WHEEL_R = 75
 
 # J1..J7, deg
 READY_POSE = (20, 10, 0, 95, 0, -25, 0)
@@ -31,317 +28,6 @@ JOINT_RANGE = {
     "head_tilt": (-60, 75),
     "jaw": (0, 45),
 }
-
-
-# ───────────────────────── MOTORS ─────────────────────────
-class Screws(NamedTuple):
-    """Threaded holes on a motor. Angles are seen from the output side, from the cable side of the body."""
-
-    circle: float  # radius
-    angles: tuple  # deg
-    thread: int  # M size
-    clear_depth: float  # before the thread starts
-    thread_depth: float
-
-
-class Pins(NamedTuple):
-    """Dowels on a motor's output."""
-
-    circle: float
-    angles: tuple
-    diameter: float
-    height: float  # how far they stand proud, or minus the depth of a dowel hole
-
-
-class Motor(NamedTuple):
-    """Interfaces of a RobStride actuator. Distances are behind the output face."""
-
-    room: float  # length each motor is given
-    diameter: float
-    mass: float  # kg
-    seat: float  # rear mounting face
-    end: float  # rear of the end cover
-    cover: float  # radius of the end cover
-    front: float  # front face of the body
-    flange: float  # radius of the output flange
-    ring: tuple  # fixed ring round the output: inner radius, outer radius, depth of its face
-    cables: tuple  # connector boxes: x from, x to, half width, depth from, depth to
-    post: float  # radius of a mounting post
-    rear: Screws
-    out: Screws
-    pin: Pins
-
-
-FOUR_SCREWS = (22.5, 157.5, 202.5, 337.5)
-SIX_SCREWS = tuple(range(0, 360, 60))
-# Read from RobStride's STEP files (vendor/robstride); mass from the published listings.
-MOTORS = {
-    "RS04": Motor(
-        room=56,
-        diameter=120,
-        mass=1.420,
-        seat=39.5,
-        end=52.7,
-        cover=47,
-        front=0.5,
-        flange=25,
-        ring=(30.3, 60, 0.5),
-        cables=((39, 47, 10, 41, 52), (-58, -39, 3.7, 43.7, 47.3)),
-        post=5,
-        rear=Screws(53, tuple(range(18, 360, 36)), 4, 0, 6),
-        out=Screws(18, tuple(a for a in range(0, 360, 30) if a % 120), 5, 0, 3.5),
-        pin=Pins(18, (0, 120, 240), 6, 2.7),
-    ),
-    "RS03": Motor(
-        room=56,
-        diameter=102,
-        mass=0.900,
-        seat=42,
-        end=56.6,
-        cover=39.8,
-        front=2.5,
-        flange=23.5,
-        ring=(29, 35, 0),
-        cables=((32, 40.3, 11, 50, 56), (-40.3, -32, 11, 50, 56)),
-        post=5.5,
-        rear=Screws(49, FOUR_SCREWS, 4, 2.5, 11),
-        out=Screws(15.2, SIX_SCREWS, 4, 0, 9),
-        pin=Pins(15.2, (30, 150, 270), 4, -7),
-    ),
-    "RS06": Motor(
-        room=49,
-        diameter=87,
-        mass=0.621,
-        seat=34.5,
-        end=50.5,
-        cover=35,
-        front=1.5,
-        flange=18.5,
-        ring=(23.5, 26, 0),
-        cables=((27, 35.5, 10, 38, 45.5), (-35.5, -27, 10, 38, 45.5)),
-        post=5,
-        rear=Screws(41, FOUR_SCREWS, 3, 2.5, 8),
-        out=Screws(12, SIX_SCREWS, 4, 0, 4.2),
-        pin=Pins(12, (30, 150, 270), 4, -4),
-    ),
-    "RS02": Motor(
-        room=45.5,
-        diameter=78.5,
-        mass=0.380,
-        seat=32,
-        end=45.5,
-        cover=32.5,
-        front=4,
-        flange=15,
-        ring=(18.8, 21.5, 0.5),
-        cables=((25, 36, 6, 34.8, 40), (-36, -25, 6, 34.8, 40)),
-        post=3.25,
-        rear=Screws(36.5, (40, 80, 120, 240, 280, 320), 3, 1.5, 26),
-        out=Screws(12, tuple(a + 30 for a in SIX_SCREWS), 4, 0, 6),
-        pin=Pins(12, (0, 120, 240), 4, -5.5),
-    ),
-    "RS05": Motor(
-        room=44,
-        diameter=46,
-        mass=0.191,
-        seat=44,
-        end=44,
-        cover=23,
-        front=0,
-        flange=15,
-        ring=(17.8, 23, 0),
-        cables=((15, 23.6, 7, 34, 39.5),),
-        post=0,
-        rear=Screws(19.25, (37, 127, 217, 307), 3, 1.9, 9.6),
-        out=Screws(12, SIX_SCREWS, 4, 0, 3.6),
-        pin=Pins(9.5, (90, 210, 330), 4, 2.7),
-    ),
-}
-WITH_OUTPUT_DOWELS = ("RS03", "RS04", "RS05")
-
-# How each motor is turned: output direction, then cable side.
-X, Y, Z = np.eye(3)
-GRIP_CABLE = math.radians(127)
-MOTOR_TURN = {
-    joint: aim(out, cable)
-    for joint, (out, cable) in {
-        "j1": (Y, -X),
-        "j1_right": (-Y, -X),
-        "j2": (X, Y),
-        "j3": (-Z, X),
-        "j4": (Y, X),
-        "j5": (-Z, Y),
-        "j6": (Y, X),
-        "j7": (X, Z),
-        "grip": (-Z, (math.cos(GRIP_CABLE), math.sin(GRIP_CABLE), 0)),
-        "pan": (Z, -X),
-        "tilt": (Y, -X),
-        "waist": (Z, -X),
-        "lift": (-X, Z),
-        "drive": (Y, Z),
-        "steer": (-Z, X),
-    }.items()
-}
-
-
-def output_direction(joint):
-    """The axis a joint's motor output points along, and its sign."""
-    out = euler(MOTOR_TURN[joint])[:, 2]
-    axis = int(abs(out).argmax())
-    return "xyz"[axis], round(out[axis])
-
-
-def holes(motor, joint, kind, u, v, r, lo, hi, label, **options):
-    """Cylinders at the "rear", "out" or "pin" positions of a motor, turned as in this joint (None: as in the catalogue)."""
-    rotation = euler(MOTOR_TURN[joint]) if joint else np.eye(3)
-    axis = "xyz"[int(abs(rotation[:, 2]).argmax())]
-    u_index, v_index, _ = AXES[axis]
-    pattern = getattr(MOTORS[motor], kind)
-
-    angles = []
-    for angle in pattern.angles:
-        angle = math.radians(angle)
-        turned = rotation @ (math.cos(angle), math.sin(angle), 0)
-        degrees = math.degrees(math.atan2(turned[v_index], turned[u_index]))
-        angles.append(round(degrees % 360, 2) % 360)
-    return cyl(
-        axis,
-        u,
-        v,
-        r,
-        min(lo, hi),
-        max(lo, hi),
-        label,
-        n=len(angles),
-        bc=pattern.circle,
-        at=tuple(sorted(angles)),
-        **options,
-    )
-
-
-def mount(motor, joint, u, v, face, thickness, post=True, **options):
-    """Rear mounting for a motor whose output face is at `face`, on a plate this thick. Posts reach past the end cover to the motor's seat."""
-    shape = MOTORS[motor]
-    axis, sign = output_direction(joint)
-    seat = face - sign * shape.seat
-    plate_face = face - sign * shape.room if post else seat
-    thread = shape.rear.thread
-    screw_holes = cut(
-        holes(
-            motor,
-            joint,
-            "rear",
-            u,
-            v,
-            thread / 2 + 0.25,
-            plate_face - sign * (thickness + 1),
-            seat + sign,
-            f"{motor} body mount, M{thread} clear",
-            **options,
-        )
-    )
-    if shape.seat == shape.room or not post:
-        return [screw_holes]
-
-    steps = []
-    cover_depth = max(
-        0, shape.end + 0.5 - shape.room
-    )  # how far the end cover reaches into the plate
-    if cover_depth:
-        radius = min(shape.cover + 1, shape.rear.circle - shape.post)
-        lo, hi = sorted((plate_face - sign * cover_depth, plate_face + sign))
-        steps.append(cut(cyl(axis, u, v, radius, lo, hi, "end cover clearance", **options)))
-    posts = holes(
-        motor,
-        joint,
-        "rear",
-        u,
-        v,
-        shape.post,
-        plate_face - sign,
-        seat,
-        f"{motor} mounting post",
-        **options,
-    )
-    return [*steps, posts, screw_holes]
-
-
-def output(motor, joint, u, v, face, thickness, relief=None, head=""):
-    """Bolt and dowel holes for an output flange face at `face`, in a part this thick.
-
-    The relief keeps the part off the motor's fixed ring: a radius, None for the whole motor, or False for no relief.
-    """
-    shape = MOTORS[motor]
-    axis, sign = output_direction(joint)
-    before = face - sign
-    steps = []
-    if relief is not False:
-        lo, hi = sorted((before, face + sign))
-        radius = relief or shape.diameter / 2 + 1
-        steps.append(cut(cyl(axis, u, v, radius, lo, hi, "1 mm running clearance")))
-        lo, hi = sorted((face, face + sign * 1.5))
-        steps.append(cyl(axis, u, v, shape.flange, lo, hi, f"{motor} output pad"))
-
-    thread = shape.out.thread
-    through = face + sign * (thickness + 1)
-    label = f"{motor} output flange, M{thread} clear{head}"
-    steps.append(cut(holes(motor, joint, "out", u, v, thread / 2 + 0.25, before, through, label)))
-    if motor in WITH_OUTPUT_DOWELS:
-        dowel = shape.pin.diameter
-        depth = face + sign * 3.2
-        label = f"D{dowel} dowel, 3.2 deep"
-        steps.append(cut(holes(motor, joint, "pin", u, v, dowel / 2 + 0.05, before, depth, label)))
-    return steps
-
-
-# ───────────────────────── BELTS ─────────────────────────
-BELT_PITCH = 5
-PITCH_LINE = 0.57  # of the belt, above the pulley's teeth
-
-
-def pitch_radius(teeth):
-    return teeth * BELT_PITCH / (2 * math.pi)
-
-
-def pulley(axis, u, v, teeth, lo, hi, label):
-    """GT-style 5 mm pitch tooth form (visual; buy or hob the real profile)."""
-    tip, root = pitch_radius(teeth) - PITCH_LINE, pitch_radius(teeth) - 2.5
-    tooth = ((0.02, tip), (0.30, tip), (0.40, root), (0.62, root), (0.72, tip))
-    points = []
-    for i in range(teeth):
-        start, step = 2 * math.pi * i / teeth, 2 * math.pi / teeth
-        for share, radius in tooth:
-            angle = start + share * step
-            points.append((u + radius * math.cos(angle), v + radius * math.sin(angle)))
-    return poly(axis, points, lo, hi, label)
-
-
-def belt(axis, a, b, lo, hi, label):
-    """a, b are (u, v, teeth) of the two pulleys."""
-
-    def circles(offset):
-        return [(u, v, pitch_radius(teeth) + offset) for u, v, teeth in (a, b)]
-
-    return [
-        plate(axis, circles(1.1), lo, hi, label),
-        cut(
-            plate(
-                axis,
-                circles(-PITCH_LINE),
-                lo - 1,
-                hi + 1,
-                "belt inside line (pitch line - 0.57)",
-            )
-        ),
-    ]
-
-
-ALL_PARTS = []
-
-
-def part(*args, **options):
-    """Add a part to the robot. Takes what dsl.Part takes."""
-    ALL_PARTS.append(Part(*args, **options))
 
 
 def grown(circles, by):
@@ -373,6 +59,8 @@ beam = [
     cut(cyl("z", 66, 0, 20, 50, 70, "neck wiring port")),
     cut(cyl("z", 66, 0, 2.1, 50, 70, "neck post, M5 tapped", n=6, bc=32)),
     cut(cyl("z", 60, 0, 24, -70, -50, "bottom lightening port")),
+    cut(cyl("z", 24, -40, 11, 50, 70, "harness entry")),
+    *[cut(cyl("z", 51.9, side * 60.3, 8, 50, 70, "arm harness exit")) for side in (1, -1)],
 ]
 for side, joint in ((1, "j1"), (-1, "j1_right")):
     x, y = J1_REAR
@@ -1070,7 +758,7 @@ part(
         cyl("z", 0, 0, 26, 68, 216, "tube D52"),
         cyl("z", 0, 0, 27, 216, 222, "top flange"),
         cut(cyl("z", 0, 0, 22.5, 60, 216, "tube bore D45")),
-        cut(cyl("z", 0, 0, 8, 210, 225, "wiring bore")),
+        cut(cyl("x", 0, 190, 7, -40, 0, "head cable exit")),
         cut(cyl("z", 0, 0, 2.75, 60, 70, "beam bolt, M5 clear", n=6, bc=32)),
         *mount("RS05", "pan", 0, 0, 266, 6),
     ],
@@ -1160,6 +848,11 @@ part(
         cut(cyl("z", 0, 0, 1.25, 273, 285, "outer clamp screw, M3 tapped", n=8, bc=79.5, a0=45)),
         cut(cyl("z", 0, 0, 3.3, 200, 220, "deck bolt, M6 clear", n=8, bc=90)),
         cut(box((-100, -50), (-14, 14), (226, 252), "cooling slot")),
+        *[
+            cut(cyl(axis, 0, 258, 1.65, *ends, "cable tray, M4 tapped"))
+            for axis in "xy"
+            for ends in ((72, 90), (-90, -72))
+        ],
     ],
     color="dark",
     make="turned",
@@ -1231,6 +924,7 @@ part(
         cut(box((-110, -30), (-60, 60), (306, 400), "column pocket, 120 x 80 fit")),
         poly("y", [(-22, 309), (66, 309), (-22, 388)], 44, 52, "left rib"),
         poly("y", [(-22, 309), (66, 309), (-22, 388)], -52, -44, "right rib"),
+        cut(plate("z", [(-99, -30, 11), (-99, 30, 11)], 290, 312, "harness slot into the column")),
         *[
             cut(cyl("z", x, y, 3.3, 290, 312, "turntable bolt from above, M6 clear"))
             for x, y in FOOT_BOLTS
@@ -1269,6 +963,9 @@ part(
             for z in (445, 515)
         ],
         cut(box((-115, -100), (-25, 25), (420, 540), "rear service window")),
+        cut(cyl("x", 0, 545, 8, -40, -25, "lift motor cable exit")),
+        cut(cyl("x", 38, 985, 12, -115, -100, "harness exit to the cable chain")),
+        cut(cyl("x", 0, 1388, 4, -40, -25, "idler shaft, D8 press")),
     ],
     color="alu",
     make="extrusion",
@@ -1431,156 +1128,13 @@ part(
     note="Holds two stacked 50 N constant-force springs per side: 200 N total lift assist.",
 )
 
-# ───────────────────────── BASE ─────────────────────────
-POST = [(305, 45), (-305, -45), (0, 305), (0, -305)]      # clear of the lidar and the stop button
-Q = [(sx*CASTER, sy*CASTER) for sx in (1, -1) for sy in (1, -1)]
-part("BS-01", "Chassis plate", "AL6061", "base", [
-    plate("z", [(sx*265, sy*265, 55) for sx in (1, -1) for sy in (1, -1)], 200, 208, "deck, 640 square, R55"),
-    *[cut(cyl("z", x, y, 29, 190, 220, "steer stem clearance")) for x, y in Q],
-    *[cut(cyl("z", x, y, 2.1, 190, 220, "steer housing, M5 tapped", n=8, bc=57, a0=22.5)) for x, y in Q],
-    cut(cyl("z", 0, 0, 59, 190, 220, "waist motor access and wiring port")),
-    cut(cyl("z", 0, 0, 2.55, 190, 220, "waist housing, M6 tapped", n=8, bc=90)),
-    *[cut(plate("z", [(sx*245, sy*70, 12), (sx*245, sy*110, 12), (sx*290, sy*70, 12), (sx*290, sy*110, 12)], 190, 220, "lightening pocket"))
-      for sx in (1, -1) for sy in (1, -1)],
-    *[cut(plate("z", [(sx*70, sy*250, 12), (sx*110, sy*250, 12), (sx*70, sy*290, 12), (sx*110, sy*290, 12)], 190, 220, "lightening pocket"))
-      for sx in (1, -1) for sy in (1, -1)],
-    *[cut(cyl("z", x, y, 2.1, 190, 220, "battery tray, M5 tapped")) for x in (-264, 104) for y in (-40, 40)],
-    *[cut(cyl("z", x, y, 2.75, 190, 220, "lid post, M5 clear")) for x, y in POST],
-], color="alu", make="waterjet + drill", sec="y")
-part("BS-02", "Battery tray", "AL6061", "base", [
-    box((-252, 92), (-86, 86), (62, 200), "tray, 3 wall"), cut(box((-249, 89), (-83, 83), (65, 210), "battery bay")),
-    box((-276, -251), (-60, 60), (197, 200), "rear flange"), box((91, 116), (-60, 60), (197, 200), "front flange"),
-    *[cut(cyl("z", x, y, 2.75, 190, 205, "deck bolt, M5 clear")) for x in (-264, 104) for y in (-40, 40)],
-], color="dark", make="sheet, bent + welded", sec="y", note="Sits 80 mm behind centre to offset the arms.")
-corner = lambda r: [(sx*265, sy*265, r) for sx in (1, -1) for sy in (1, -1)]
-part("BS-03", "Skirt", "ABS", "base", [
-    plate("z", corner(60), 40, 292, "outer skin, 650 square, R60"), cut(plate("z", corner(56), 30, 300, "inner line, 4 wall")),
-    *[cut(plate("x", [(sy*60, 235, 8), (sy*200, 235, 8), (sy*60, 255, 8), (sy*200, 255, 8)], a, b, "cooling slot"))
-      for sy in (1, -1) for a, b in ((-330, -310), (310, 330))],
-], color="shell", make="vacuum formed", sec="y")
-part("BS-04", "Deck lid", "AL6061", "base", [
-    plate("z", corner(60), 292, 296, "lid, 650 square, R60"), cut(cyl("z", 0, 0, 92, 285, 300, "waist opening")),
-    *[cut(cyl("z", x, y, 2.75, 285, 300, "post bolt, M5 clear")) for x, y in POST],
-], color="shell", make="laser cut", sec="y")
-part("BS-05", "Lid post", "AL6061", "base", [
-    cyl("z", 0, 0, 8, 208, 292, "post D16"), cut(cyl("z", 0, 0, 2.1, 200, 222, "M5 tapped")), cut(cyl("z", 0, 0, 2.1, 278, 300, "M5 tapped"))],
-    loc=(*POST[0], 0), more=[("base", (x, y, 0), (0, 0, 0)) for x, y in POST[1:]], make="turned", sec="y")
-
-# Caster modules: frame origins are on the floor, on the steer axis; the wheel trails towards -x. FM is bolted to the deck, CM steers.
-CM = [f"steer{i}" for i in range(4)]; FM = [f"mount{i}" for i in range(4)]; WL = [f"wheel{i}" for i in range(4)]
-def cpart(id, name, mat, ops, L=CM, **k): part(id, name, mat, L[0], ops, more=[(l, (0, 0, 0), (0, 0, 0)) for l in L[1:]], **k)
-cpart("CM-01", "Caster fork", "AL7075", [
-    plate("z", [(0, 0, 30), (-8, -47, 10), (-52, -47, 10)], 158, 168, "crown"),
-    plate("y", [(-TRAIL, WHEEL_R, 46), (-8, 160, 8), (-52, 160, 8)], -57, -47, "motor cheek"),
-    *mount("RS06", "drive", -TRAIL, WHEEL_R, 2, 10), cut(cyl("y", -TRAIL, WHEEL_R, 28, -60, -45, "wiring and cooling bore")),
-    cut(cyl("z", 0, 0, 2.75, 150, 170, "stem bolt from below, M5 clear, low head", n=6, bc=16, a0=30)),
-    cut(cyl("z", 0, 0, 4.7, 150, 162, "M5 low-head counterbore, 4 deep", n=6, bc=16, a0=30)),
-    cut(cyl("z", 0, 0, 8, 150, 170, "wiring bore")),
-], color="dark", sec="x", sec_at=0, note="30 mm trail makes the base truly holonomic.")
-cpart("CM-02", "Steer stem", "STEEL", [
-    cyl("z", 0, 0, 20, 168, 202, "slip-ring seat D40"),
-    cyl("z", 0, 0, 25, 202, 224, "bearing journal D50 h6"), cyl("z", 0, 0, 27.5, 204, 211, "thrust shoulder, carries the wheel load"), cyl("z", 0, 0, 20, 224, 232, "motor flange"),
-    cut(cyl("z", 0, 0, 6.5, 160, 224, "wiring bore")),
-    cut(cyl("z", 0, 0, 2.1, 160, 182, "fork bolt, M5 tapped", n=6, bc=16, a0=30)),
-    cut(cyl("y", 0, 187, 3, 0, 30, "slip-ring lead exit")),
-    *output("RS02", "steer", 0, 0, 232, 8), cut(holes("RS02", "steer", "out", 0, 0, 3.75, 160, 226, "M4 head and hex key access from below")),
-], color="steel", make="turned", sec="y", note="The slip ring slides on from the bottom end, before the fork.")
-cpart("CM-03", "Steer housing", "AL6061", [
-    cyl("z", 0, 0, 62, 208, 214, "deck flange"), cyl("z", 0, 0, 48, 208, 277.5, "barrel"),
-    cut(cyl("z", 0, 0, 40, 200, 224, "RB5013 seat D80 H7, open below")), cut(cyl("z", 0, 0, 35, 222, 232, "lip bore")),
-    cut(cyl("z", 0, 0, 40.5, 229, 280, "motor bore D81")),
-    cut(cyl("z", 0, 0, 2.75, 200, 220, "deck bolt, M5 clear", n=8, bc=57, a0=22.5)),
-    cut(cyl("z", 0, 0, 1.25, 265, 280, "cap screw, M3 tapped", n=8, bc=44.5, a0=22.5)),
-    cut(box((30, 60), (-10, 10), (250, 274), "cable slot")),
-], color="dark", make="turned", sec="y", note="Bearing goes in from below, up to the 5 mm lip. The deck and CM-07 trap it.", L=FM)
-cpart("CM-07", "Bearing spacer ring", "AL6061", [
-    cyl("z", 0, 0, 39.9, 208, 211, "ring"), cut(cyl("z", 0, 0, 33, 200, 215, "bore D66")),
-], L=FM, color="alu", make="turned", sec="y")
-cpart("CM-04", "Steer motor cap", "AL6061", [
-    cyl("z", 0, 0, 48, 277.5, 283.5, "cap"), *mount("RS02", "steer", 0, 0, 232, 6),
-    cut(cyl("z", 0, 0, 1.7, 270, 290, "housing screw, M3 clear", n=8, bc=44.5, a0=22.5)),
-    cut(cyl("z", 0, 0, 20, 270, 290, "wiring bore")),
-], L=FM, color="alu", make="CNC", sec="y")
-cpart("CM-05", "Wheel rim", "AL6061", [
-    cyl("y", 0, 0, 61, -20, 20, "rim"), cut(cyl("y", 0, 0, 55, -25, 2, "motor side bore")), cut(cyl("y", 0, 0, 55, 10, 25, "outer bore")),
-    *output("RS06", "drive", 0, 0, 2, 8, relief=50), cut(cyl("y", 0, 0, 10, 0, 12, "lightening holes", n=6, bc=36)),
-], L=WL, color="alu", make="turned", sec="x")
-cpart("CM-06", "Tyre", "PU", [
-    cyl("y", 0, 0, 75, -20, 20, "tread D150"), cut(cyl("y", 0, 0, 61, -25, 25, "rim bore")),
-], L=WL, color="rubber", make="cast PU 90A", sec="x")
-
-
 # ───────────────────────── BOUGHT-IN ENVELOPES ─────────────────────────
-def motor(name, link, loc, joint):
-    """Fit a motor. Its first use makes the part, any further one adds a placement."""
-    turn = MOTOR_TURN[joint]
-    fitted = next((other for other in ALL_PARTS if other.id == name), None)
-    if fitted:
-        fitted.more.append((link, loc, turn))
-        return
-    part(
-        name,
-        f"RobStride {name} actuator",
-        "BUY",
-        link,
-        motor_envelope(name),
-        loc=loc,
-        rot=turn,
-        mass=MOTORS[name].mass,
-        color="motor",
-        make="buy",
-        sec="y",
-        note="Origin on the output face, +Z out of the output, +X to the cable side. "
-        "Simplified from the maker's STEP file; use that file for the exact shape.",
-    )
-
-
-def motor_envelope(name):
-    """The simplified shape of a motor, with its output face at z = 0 and pointing along +z."""
-    shape = MOTORS[name]
-    ring_inner, ring_outer, ring_depth = shape.ring
-    front, seat = -shape.front, -shape.seat
-    tap_radius = {3: 1.25, 4: 1.65, 5: 2.1}
-
-    steps = [cyl("z", 0, 0, shape.diameter / 2, seat, front, "body")]
-    if ring_depth < shape.front:
-        steps.append(cyl("z", 0, 0, ring_outer, front, -ring_depth, "fixed ring"))
-    steps += [
-        cut(cyl("z", 0, 0, ring_inner, front - 1, 1, "gap around the output")),
-        cyl("z", 0, 0, shape.flange, front - 2, 0, "output flange"),
-    ]
-    if shape.end > shape.seat:
-        steps.append(cyl("z", 0, 0, shape.cover, -shape.end, seat, "end cover"))
-    for x0, x1, half_width, near, far in shape.cables:
-        steps.append(box((x0, x1), (-half_width, half_width), (-far, -near), "cable connector"))
-
-    out, pin, rear = shape.out, shape.pin, shape.rear
-    label = f"{name} output flange, M{out.thread} tapped"
-    radius = tap_radius[out.thread]
-    steps.append(cut(holes(name, None, "out", 0, 0, radius, -out.thread_depth, 1, label)))
-    if pin.height > 0:
-        label = f"D{pin.diameter} pin, stands {pin.height} proud"
-        steps.append(holes(name, None, "pin", 0, 0, pin.diameter / 2, -1, pin.height, label))
-    else:
-        label = f"D{pin.diameter} dowel hole"
-        steps.append(cut(holes(name, None, "pin", 0, 0, pin.diameter / 2, pin.height, 1, label)))
-    label = f"{name} body mount, M{rear.thread} tapped"
-    bottom = rear.clear_depth + rear.thread_depth - shape.seat
-    radius = tap_radius[rear.thread]
-    steps.append(cut(holes(name, None, "rear", 0, 0, radius, seat - 1, bottom, label)))
-    return steps
-
-
 motor("RS04", "shoulder", (0, -92, 0), "j1")
 motor("RS04", "arm1", (-24, 0, 0), "j2")
 motor("RS04", "base", (0, 0, 264), "waist")
 motor("RS03", "arm2", (0, 0, -128), "j3")
 motor("RS06", "arm3", (0, 17, ELBOW_MOTOR_Z), "j4")
 motor("RS06", "torso", (-4, 0, 480), "lift")
-for link in CM:
-    motor("RS06", link, (-TRAIL, 2, WHEEL_R), "drive")
-for link in FM:
-    motor("RS02", link, (0, 0, 232), "steer")
 motor("RS02", "arm4", (0, 0, -111.5), "j5")
 motor("RS02", "arm5", (0, -3.5, WRIST_MOTOR_Z), "j6")
 motor("RS02", "arm6", (22.75, 0, 0), "j7")
@@ -1590,24 +1144,6 @@ motor("RS05", "pan", (48, 22, 297), "tilt")
 
 # Turns a part's +z to the left or to the right.
 FACING_LEFT, FACING_RIGHT = (-90, 0, 0), (90, 0, 0)
-
-
-def buy(id, name, link, ops, mass, color="steel", **options):
-    """Add a bought-in part."""
-    part(id, name, "BUY", link, ops, mass=mass, color=color, make="buy", **options)
-
-
-def bearing(id, name, inner, outer, width, mass, link, loc, rot, more):
-    """Add a bearing: inner and outer radius, and width."""
-    wall = outer - inner
-    shape = [
-        cyl("z", 0, 0, outer, 0, width, "outer ring"),
-        cut(cyl("z", 0, 0, inner, -1, width + 1, "bore")),
-        cut(cyl("z", 0, 0, inner + wall * 0.68, width - 0.6, width + 1, "shield line")),
-        cyl("z", 0, 0, inner + wall * 0.36, width - 0.6, width, "inner ring"),
-        cut(cyl("z", 0, 0, inner, -1, width + 1, "bore")),
-    ]
-    buy(id, name, link, shape, mass, loc=loc, rot=rot, more=more)
 
 
 bearing(
@@ -1645,18 +1181,6 @@ bearing(
     (0, 48, ELBOW_MOTOR_Z),
     FACING_LEFT,
     [("arm5", (0, 66, WRIST_MOTOR_Z), FACING_LEFT)],
-)
-bearing(
-    "BR-RB5013",
-    "Crossed roller RB5013",
-    25,
-    40,
-    13,
-    0.27,
-    FM[0],
-    (0, 0, 211),
-    (0, 0, 0),
-    [(l, (0, 0, 211), (0, 0, 0)) for l in FM[1:]],
 )
 bearing(
     "BR-RB12016", "Crossed roller RB12016", 60, 75, 16, 0.72, "base", (0, 0, 267), (0, 0, 0), []
@@ -1771,18 +1295,6 @@ buy(
     "motor",
     sec="z",
 )
-buy("SN-MID360", "Lidar Livox Mid-360", "base", [box((-32.5, 32.5), (-32.5, 32.5), (296, 326), "body 65 x 65"),
-    cyl("z", 0, 0, 27, 326, 348, "dome"), cyl("z", 0, 0, 19, 348, 356, "dome cap")], .265, "motor", loc=(270, 0, 0))
-buy("EL-BAT", "Battery 13S 48 V 30 Ah", "base", [box((-245, 85), (-80, 80), (66, 186), "pack 330 x 160 x 120")], 10.0, "accent")
-buy("EL-THOR", "Jetson AGX Thor dev kit", "base", [box((-121.6, 121.6), (103, 215.4), (212, 268.9), "243.2 x 112.4 x 56.9"),
-    *[cut(box((x, x+3), (110, 208), (262, 270), "fin gap")) for x in range(-110, 110, 10)]], 1.6, "motor")
-buy("EL-RT", "Real-time controller, 7 CAN", "base", [box((-100, 100), (-212, -112), (212, 252), "200 x 100 x 40"),
-    *[cut(box((-95 + 27*i, -80 + 27*i), (-214, -206), (222, 234), "CAN connector")) for i in range(7)]], .7, "accent")
-buy("EL-PDB", "Power board, contactor, DC-DC", "base", [box((-250, -110), (-60, 60), (212, 272), "140 x 120 x 60")], 1.5, "accent")
-buy("EL-ESTOP", "Emergency stop", "base", [box((-34, 34), (-34, 34), (296, 336), "box 68 x 68 x 40"), cyl("z", 0, 0, 12, 336, 348, "neck"),
-    cyl("z", 0, 0, 20, 348, 358, "mushroom D40")], .2, "red", loc=(-275, 0, 0))
-cpart("EL-SLIP", "Through-bore slip ring", "BUY", [cyl("z", 0, 0, 40, 176, 198, "body D80 x 22"), cut(cyl("z", 0, 0, 20.1, 170, 202, "bore D40"))],
-      mass=.20, color="accent", make="buy", sec="y", note="2 x 15 A power, 4 signal (CAN). This thin a ring is a pancake or custom type: confirm supply. Stop the stator turning with a tab to the deck.")
 buy(
     "SP-STRIP",
     "Constant-force strip 50 N x2",
@@ -1793,5 +1305,10 @@ buy(
     more=[("torso", (0, 0, 0), (0, 0, 0), "mirror")],
     note="Drawn at the lowest carriage height.",
 )
+
+# ───────────────────────── BASE AND WIRING ─────────────────────────
+mobile_base.add_parts()
+harness.add_parts()
+
 PARTS_BY_ID = {p.id: p for p in ALL_PARTS}
 assert len(PARTS_BY_ID) == len(ALL_PARTS), "two parts share an id"

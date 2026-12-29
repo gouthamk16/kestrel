@@ -195,6 +195,8 @@ def bill_of_materials():
 
     rows = []
     for part in robot.ALL_PARTS:
+        if part.mat == "CABLE":  # listed in reference/harness.csv
+            continue
         solid = solids[part.id]
         placements = [
             (link, numbers(loc), numbers(rot), "mirror Y" if mirror else "")
@@ -258,12 +260,12 @@ def overview(results):
                 ],
                 [
                     "Size",
-                    "650 x 650 mm base, 1418 mm to the column cap, camera up to 1537 mm",
+                    "660 x 660 mm base, 1418 mm to the column cap, camera up to 1537 mm",
                     "design",
                 ],
                 [
                     "Mass",
-                    f"{mass:.1f} kg without screws, wiring and connectors. Allow about 90 kg",
+                    f"{mass:.1f} kg without screws and connectors. Allow about 90 kg",
                     "calculated",
                 ],
                 [
@@ -307,7 +309,7 @@ def folder_contents():
         """<h2>2. What is in the folder</h2><ul>
 <li><code>drawings/KESTREL-assembly.pdf</code>: 17 A3 sheets. General arrangement from six sides, joint frames, exploded views, sections, joint limits, reach and wiring.</li>
 <li><code>drawings/KESTREL-parts.pdf</code>: """
-        + str(len(robot.ALL_PARTS))
+        + str(len(drawn_parts()))
         + """ A3 sheets, one for every part. Six views, three isometrics, a section, coordinates and a numbered build table.</li>
 <li><code>reference/KESTREL.glb</code>: jointed 3D reference for Blender. <code>reference/stl/</code> holds each part in millimetres, <code>reference/parts.csv</code> the parts and placements, and <code>reference/kestrel.urdf</code> a simulation model with masses, inertias and limits.</li>
 <li><code>control/kestrel_control.json</code>: observation, action, limits, modes and language-model tools in machine-readable form.</li>
@@ -492,8 +494,8 @@ def _other_axes_table(system):
         f"{jaw['cap_N']} N at the {jaw['cap_Nm']} Nm cap"
     )
     steer_output = (
-        f"needs {base['steer_peak_reverse']:.0f} rad/s on a reversal, "
-        f"has {base['steer_noload']:.0f}"
+        f"needs {base['steer_peak_reverse']:.0f} rad/s on a full reversal, "
+        f"capped at 25 by the slip ring, has {base['steer_noload']:.0f}"
     )
     return table(
         ["Other axis", "Drive", "Rated Nm", "Peak Nm", "At the output", "Range"],
@@ -535,7 +537,7 @@ def _other_axes_table(system):
             ],
             [
                 "Wheel steer, 4",
-                "RS02 direct, RB5013 bearing",
+                "RS02 through a 1:1 belt, RB5013 bearing",
                 *torque("RS02"),
                 steer_output,
                 "continuous",
@@ -603,8 +605,8 @@ def blender_guide():
 def assembly_order():
     return [
         """<h2>8. Assembly order for real hardware</h2><ol>
-<li><b>Casters, four times.</b> Press RB5013 onto stem CM-02 up to its shoulder. Push both up into housing CM-03 until the bearing meets the lip, and add spacer CM-07. Lower RS02 in from the top, fit cap CM-04, then screw the stem to the motor from below through the six long access holes. Slide the slip ring onto the bottom of the stem, then bolt fork CM-01 up into the stem before fitting the wheel, because the wheel covers those screws. Fit RS06, rim and tyre.</li>
-<li><b>Chassis.</b> Bolt the waist RS04 to the floor of housing TS-02 from below, with its cable stub in the slot. Then bolt the housing and the four casters onto BS-01 and hang the battery tray.</li>
+<li><b>Wheel modules, four times.</b> Bolt the four shelves to plate BS-01 first, because the belt guards sit over their corners. Press RB5013 onto stem CM-02 up to its shoulder, push both up into housing CM-03 until the bearing meets the lip, and add spacer CM-07. Fit pulley CM-08 on top: its hub clamps the bearing. Bolt the housing to the deck from above, with guard posts CM-14 in place of three of its nine bolts. Screw pulley CM-09 to the RS02, stand the motor in foot CM-04 and fix it from under the deck with six M3 x 35 screws in the slots. Put the belt on, slide the motor out to tension it, then tighten. Bolt crown CM-01 up into the stem before the wheel covers its screws. Bolt the RS06 to cheek CM-10, then rim, tyre and stub axle CM-12 to the RS06, and the cheek up into the crown. Close the fork with cheek CM-11 and its 6902 bearing. Feed the drive leads up the stem, fit the slip ring in guard CM-13, and close the guard.</li>
+<li><b>Chassis.</b> Bolt the waist RS04 to the floor of housing TS-02 from below, with its cable stub in the slot, then bolt the housing to plate BS-01. Bolt the bumper under the shelves. Hang the battery in cradle BS-02 last, from below. Everything on the shelves stays in reach.</li>
 <li><b>Waist.</b> Put ring TS-13 over the journal of TS-01, press on RB12016, and clamp it with ring TS-14 from below. Lower the turntable into TS-02 and bolt it to the RS04 through the centre recess. Tighten TS-13 through the single access hole, turning the waist 45 deg per screw.</li>
 <li><b>Column.</b> Bolt foot TS-03 to the turntable, slide in TS-04 with four spacer tubes, and fit the cross bolts. Screw the drive pulley to the lift motor before the bracket goes on the column, because the column hides those screws. Then mount rails, motor, cap, idler and springs. <b>Pin the carriage before connecting the springs</b>: they pull up with 200 N.</li>
 <li><b>Carriage.</b> Screw TS-05 to the four rail blocks first; the shoulder beam covers those screws. Then fit beam SH-01, belt clamp and neck.</li>
@@ -695,7 +697,8 @@ def safety_and_risks(results):
 <li><b>Not a collaborative robot.</b> Contact force and pressure limits for people{cite(25)} depend on tests with the finished machine. Start in <i>shared</i> mode, behind a fence for anything faster.</li>
 <li><b>Motor interfaces come from CAD, not from a motor in hand.</b> Bolt circles, thread depths, pins and seats were read from RobStride's STEP files{cite(27)}. Measure one motor of each type before cutting {touched}. Two details need care: the output threads are only 3.5 mm deep on RS04 and 3.6 mm on RS05, so the dowel pins must carry the shock loads, and the rear screws reach the motor through 13 to 17 mm posts.</li>
 <li><b>Hanging arms hit the base below 360 mm of lift.</b> Bend the elbows first. The stow pose (J1 -35, J2 5, J4 118) is clear at every height.</li>
-<li><b>The thin slip ring</b> (40 mm bore, 80 mm outside, 22 mm tall) may have to be custom made.</li>
+<li><b>Cutting power does not stop the base.</b> The wheel motors have no brakes, so at 3 m/s it would roll on. The emergency stop should first ask the controller to brake, which takes about 2 m, and open the contactor a moment later through a delay relay. That relay is not in the design yet, and one stop button at the rear is not enough: add a wireless one.</li>
+<li><b>Steering is capped at 25 rad/s</b> by software, because stock 22 mm capsule slip rings are rated for 250 to 300 rpm.</li>
 <li><b>Heat.</b> Peak torque duration is not published. The mounting posts touch the motor only around its screws, so they carry little heat away. The rated torques in section 5 assume the maker's heat sink; measure motor temperature before relying on the continuous payloads. The controller must track motor temperature and average torque.</li></ul>"""
     ]
 
@@ -713,8 +716,8 @@ def left_out():
                 ["Threads", "holes are drawn at tapping size and labelled with the thread"],
                 ["Edge breaks and inside corner radii", "0.3 mm and 3 mm, sheet notes"],
                 [
-                    "Cables, connectors, clips, hoses, slip-ring tab",
-                    "sheet A17; bores and slots are modelled. In reality the tab holds the outside of the slip ring still; in the model the whole ring turns with the stem",
+                    "Connectors and cable ties",
+                    "cable routes and joint loops are modelled; gauges, lengths, fuses and connectors are in reference/harness.csv",
                 ],
                 ["Lift brake and end switches", "section 11"],
                 [
@@ -745,7 +748,7 @@ def left_out():
 def assumptions_and_checks():
     return [
         f"""<h2>13. Assumptions and checks</h2><ul><li>Assumed: rotor inertia, belt efficiency 97%, torque falling in a line to zero at no-load speed with peak limited to 80%, the average power levels, and battery usable share of 85%.</li>
-<li>Solids: all {len(robot.ALL_PARTS)} parts are watertight single bodies, {len(build.instances())} placed copies.</li><li>Fit: solid overlap was tested for all neighbouring pairs in the zero pose. Only {len(load_analysis("interference")["overlaps"])} remain, all intended (belts on teeth and the pressed idler shaft).</li>
+<li>Solids: all {len(robot.ALL_PARTS)} parts and cable runs are watertight single bodies, {len(build.instances())} placed copies.</li><li>Fit: solid overlap was tested for all neighbouring pairs in the zero pose. Only {len(load_analysis("interference")["overlaps"])} remain, all intended (belts on teeth and the pressed idler shaft).</li>
 <li>Screws: each clearance hole was tested for a matching thread and room for the head.</li><li>Motors: the maker's own STEP shapes were placed at all 14 distinct motor positions. Every motor screw lands on a real threaded hole within 0.1 mm, and no point of a real motor lies inside another part{cite(27)}.</li><li>Motion: each joint was swept in 2.5 to 20 unit steps against the rest of the robot, as were combinations of J4 with J5 and J6 with J7. Arm-to-arm contact in general poses was <b>not</b> swept; the controller must check it live.</li>
 <li>Dynamics: the fast planar swing was fed back through a separate 3D dynamics routine. The largest torque difference was about 1e-12 Nm.</li><li>3D file: imported into Blender 4.5 without a user scene. Every part landed within 0.001 mm, at rest and with 22 joints moved.</li>
 <li>Not verified: strength by finite elements, vibration, repeatability, backlash, heat, noise, cost and supply.</li></ul>
@@ -837,10 +840,16 @@ code { background: #eef2f5; padding: 0 1mm; font-size: .92em }
 li { margin: 1mm 0 }
 """
 BROWSERS = (
+    os.environ.get("CHROME_BIN", ""),
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
 )
 OUTPUT = os.path.abspath("../dossier/KESTREL-dossier.html")
+
+
+def drawn_parts():
+    """Parts with a sheet of their own. Cables have none."""
+    return [part for part in robot.ALL_PARTS if not build.is_cable(part)]
 
 
 def merge_drawings(kind, bookmarks):
@@ -858,7 +867,7 @@ def print_to_pdf(html_path, pdf_path):
     """Print a page with Chrome or Edge."""
     browser = next(path for path in BROWSERS if os.path.exists(path))
     command = [
-        *(browser, "--headless=new", "--disable-gpu", "--no-pdf-header-footer"),
+        *(browser, "--headless=new", "--no-sandbox", "--disable-gpu", "--no-pdf-header-footer"),
         f"--user-data-dir={build.WORK_DIR}/chrome",
         f"--print-to-pdf={pdf_path}",
         "file:///" + html_path.replace("\\", "/"),
@@ -868,7 +877,7 @@ def print_to_pdf(html_path, pdf_path):
 
 def main():
     merge_drawings("assembly", {f"A{i:02d}": f"A{i:02d}" for i in range(1, 18)})
-    merge_drawings("parts", {part.id: f"{part.id}  {part.name}" for part in robot.ALL_PARTS})
+    merge_drawings("parts", {part.id: f"{part.id}  {part.name}" for part in drawn_parts()})
 
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
     with open(OUTPUT, "w", encoding="utf8") as file:
