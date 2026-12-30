@@ -35,7 +35,7 @@
   "joint_limits": {
     "j1": [-1.0472, 3.1416], "j2": [-0.3491, 2.9671], "j3": [-2.6180, 2.6180], "j4": [0.0, 2.0944], "j5": [-2.7925, 2.7925], "j6": [-1.3963, 1.3963], "j7": [-0.6981, 0.6109],
     "soft_margin_rad": 0.05,
-    "coupled": "below 0.36 m of lift, straight hanging arms hit the base: run the collision model on every target, joint limits alone are not enough"
+    "coupled": "joint limits alone are not enough: below 0.36 m of lift, straight hanging arms would hit the base, and the arms can reach each other. sim/guard.py looks ahead to where the robot could still stop and holds the joints that would bring two parts within 10 mm; the real-time controller needs the same check"
   },
   "torque_limits_Nm": {
     "continuous_rms": [35, 35, 21, 21.3, 7, 6.8, 7],
@@ -51,7 +51,7 @@
     "burst":  {"tcp_mps": 12.0, "base_mps": 0.0, "lift_mps": 0.0, "who": "test rig only, no payload, single arm"},
     "rule": "only a person at the robot can raise the mode; no policy or language model call can"
   },
-  "controller_guards": ["joint, speed, torque and belt caps", "self-collision distance from the capsule model", "tipping: base acceleration at most 2.3 / 1.9 / 1.7 m/s2 at lift 0 / 0.26 / 0.52 m", "motor RMS over 10 s below rated torque", "clamp and report, never silently drop"],
+  "controller_guards": ["joint, speed, torque and belt caps", "self-collision distance from the capsule model", "tipping: base acceleration at most 2.2 / 1.8 / 1.6 m/s2 at lift 0 / 0.26 / 0.52 m", "motor RMS over 10 s below rated torque", "clamp and report, never silently drop"],
   "llm_tools": [
     {"name": "get_state", "description": "Pose, held objects, mode, battery and any fault.", "input_schema": {"type": "object", "properties": {}}},
     {"name": "find_object", "description": "Look for an object and return ids with poses and confidence.", "input_schema": {"type": "object", "properties": {"text": {"type": "string"}, "region": {"type": "string"}}, "required": ["text"]}},
